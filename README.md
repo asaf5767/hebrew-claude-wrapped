@@ -93,7 +93,7 @@ Claude Code מוחק סשנים ישנים מ-30 יום כברירת מחדל. �
 
 ## מוזיקה
 
-"Shine Blitz" מאת Chris Murphy (zesona), ברישיון [CC0](https://creativecommons.org/publicdomain/zero/1.0/), מתוך [OpenGameArt](https://opengameart.org/content/shine-blitz). תודה!
+"Gumdrop Plains" מאת Bobjt, ברישיון [CC0](https://creativecommons.org/publicdomain/zero/1.0/), מתוך [OpenGameArt](https://opengameart.org/content/gumdrop-plains). תודה!
 
 ## רישיון
 
