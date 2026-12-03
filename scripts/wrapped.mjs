@@ -2,7 +2,7 @@
 // Claude Wrapped בעברית — סורק את היסטוריית Claude Code המקומית ובונה דף סיפור בעברית.
 // קורא בלבד. שום דבר לא נשלח לשום מקום.
 //
-// שימוש: node scripts/wrapped.mjs [--year 2026] [--name אסף] [--out <folder>] [--no-open] [--demo]
+// שימוש: node scripts/wrapped.mjs [--year 2026] [--name אסף] [--gender m|f] [--out <folder>] [--no-open] [--demo]
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,6 +20,7 @@ const opt = (k, d) => { const i = argv.indexOf('--' + k); return i !== -1 && arg
 const flag = k => argv.includes('--' + k);
 const YEAR = parseInt(opt('year', new Date().getFullYear()), 10);
 const NAME = opt('name', '');
+const GENDER = ['m', 'f'].includes(opt('gender', '')) ? opt('gender') : '';
 const OUT = path.resolve(opt('out', path.join(os.homedir(), 'claude-wrapped')));
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 const log = (...a) => process.stderr.write(a.join(' ') + '\n');
@@ -239,7 +240,7 @@ async function build() {
   const firstDay = dayKeys[0];
 
   return {
-    year: YEAR, name: NAME, generatedAt: new Date().toISOString(),
+    year: YEAR, name: NAME, gender: GENDER, generatedAt: new Date().toISOString(),
     coverage: { firstDay, lastDay: dayKeys.at(-1), partial: firstDay > `${YEAR}-01-31` },
     days: Object.fromEntries(dayKeys.map(k => [k, A.days[k].prompts])),
     daysActive: dayKeys.length, longestStreak: longestStreak(dayKeys),

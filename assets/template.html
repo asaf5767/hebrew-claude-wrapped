@@ -5,70 +5,103 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Claude Wrapped בעברית</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Karantina:wght@400;700&family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
-:root { --ink:#fff; --font:'Rubik','Segoe UI','Arial Hebrew',Arial,sans-serif; }
+:root { --bg:#111; --ink:#fff; --acc:#ff5a36; --body:'Rubik','Segoe UI','Arial Hebrew',Arial,sans-serif; --disp:'Karantina','Rubik',Impact,sans-serif; }
 * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
-html,body { height:100%; background:#0b0b10; color:var(--ink); font-family:var(--font); overflow:hidden; user-select:none; }
-#app { position:relative; height:100%; max-width:480px; margin:0 auto; overflow:hidden; }
-@media (min-width:600px){ #app { height:min(100%,900px); top:50%; transform:translateY(-50%); border-radius:28px; box-shadow:0 30px 80px #0008; } }
+html,body { height:100%; background:#0a0a0a; font-family:var(--body); overflow:hidden; user-select:none; -webkit-user-select:none; }
+#app { position:relative; height:100%; max-width:480px; margin:0 auto; overflow:hidden; background:var(--bg); color:var(--ink); transition:background .45s, color .45s; }
+@media (min-width:600px){ #app { height:min(100%,900px); top:50%; transform:translateY(-50%); border-radius:28px; box-shadow:0 30px 80px #0009; } }
+/* analog grain on top of everything */
+#app::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:30; opacity:.16; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
-#bars { position:absolute; top:12px; left:12px; right:12px; display:flex; gap:4px; z-index:20; direction:rtl; }
-#bars i { flex:1; height:3px; border-radius:3px; background:#ffffff40; overflow:hidden; }
-#bars i b { display:block; height:100%; width:0; background:#fff; }
+#bars { position:absolute; top:12px; left:12px; right:12px; display:flex; gap:4px; z-index:20; }
+#bars i { flex:1; height:3px; border-radius:3px; background:color-mix(in srgb, var(--ink) 25%, transparent); overflow:hidden; }
+#bars i b { display:block; height:100%; width:0; background:var(--ink); }
 #ctrl { position:absolute; top:24px; left:12px; z-index:21; display:flex; gap:6px; }
-#ctrl button { background:#0004; border:0; color:#fff; width:36px; height:36px; border-radius:50%; font-size:16px; cursor:pointer; }
+#ctrl button { background:color-mix(in srgb, var(--ink) 12%, transparent); color:var(--ink); border:0; width:36px; height:36px; border-radius:50%; font-size:15px; cursor:pointer; }
 
-.slide { position:absolute; inset:0; padding:76px 28px 40px; display:flex; flex-direction:column; justify-content:center; gap:14px; overflow:hidden; }
-.slide > * { opacity:0; transform:translateY(24px); }
-.slide.on > * { animation:up .7s cubic-bezier(.2,.8,.2,1) forwards; animation-delay:calc(var(--d,0) * 1s); }
+.slide { position:absolute; inset:0; padding:78px 26px 96px; display:flex; flex-direction:column; justify-content:center; gap:14px; overflow:hidden; }
+.slide > :not(.shape):not(.pattern) { opacity:0; transform:translateY(26px); position:relative; z-index:2; }
+.slide.on > :not(.shape):not(.pattern) { animation:up .7s cubic-bezier(.2,.8,.2,1) forwards; animation-delay:calc(var(--d,0) * 1s); }
 @keyframes up { to { opacity:1; transform:none; } }
-.blob { position:absolute; border-radius:50%; filter:blur(50px); opacity:.55 !important; transform:none !important; animation:float 9s ease-in-out infinite alternate !important; z-index:-1; }
-@keyframes float { to { translate:30px -40px; scale:1.25; } }
 
-h1 { font-size:46px; font-weight:900; line-height:1.05; letter-spacing:-.5px; }
-h2 { font-size:30px; font-weight:800; line-height:1.15; }
-.kicker { font-size:15px; font-weight:600; opacity:.8; letter-spacing:.5px; }
-.big { font-size:104px; font-weight:900; line-height:.95; letter-spacing:-3px; direction:ltr; text-align:right; }
-.mid { font-size:58px; font-weight:900; line-height:1; direction:ltr; text-align:right; }
-p.sub { font-size:19px; line-height:1.45; opacity:.92; }
-.small { font-size:13px; opacity:.7; line-height:1.4; }
-.pill { display:inline-block; background:#fff2; padding:6px 14px; border-radius:99px; font-weight:600; font-size:15px; }
-.list { display:flex; flex-direction:column; gap:10px; }
-.row { display:flex; align-items:center; gap:12px; font-size:20px; font-weight:600; }
-.row .n { width:34px; height:34px; border-radius:50%; background:#fff; color:#111; display:grid; place-items:center; font-weight:900; flex:none; }
-.row .v { margin-inline-start:auto; opacity:.75; font-size:15px; font-weight:400; white-space:nowrap; }
-.row .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; direction:auto; }
-.bar { height:10px; border-radius:9px; background:#fff3; overflow:hidden; }
-.bar b { display:block; height:100%; background:#fff; border-radius:9px; width:0; transition:width 1.2s cubic-bezier(.2,.8,.2,1) .5s; }
+/* bold flat shapes, Wrapped-style */
+.shape { position:absolute; z-index:1; background:var(--acc); animation:spin 26s linear infinite, pop .9s cubic-bezier(.2,.8,.2,1.3) both; }
+.shape.circle { border-radius:50%; }
+.shape.burst { clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+.shape.flower { clip-path:polygon(50% 0,63% 18%,85% 15%,82% 37%,100% 50%,82% 63%,85% 85%,63% 82%,50% 100%,37% 82%,15% 85%,18% 63%,0 50%,18% 37%,15% 15%,37% 18%); }
+.shape.pill { border-radius:999px; animation:pop .9s cubic-bezier(.2,.8,.2,1.3) both, sway 7s ease-in-out infinite alternate; }
+.shape.ring { background:transparent; border:34px solid var(--acc); border-radius:50%; }
+@keyframes spin { to { rotate:360deg; } }
+@keyframes sway { to { rotate:-12deg; translate:0 20px; } }
+@keyframes pop { from { scale:0; } }
+
+/* type as pattern */
+.pattern { position:absolute; inset:0 -30% 52% -30%; z-index:1; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; -webkit-mask-image:linear-gradient(to bottom, #000 60%, transparent); mask-image:linear-gradient(to bottom, #000 60%, transparent); rotate:-8deg; pointer-events:none; }
+.pattern div { font:700 170px/0.82 var(--disp); white-space:nowrap; color:transparent; -webkit-text-stroke:2px color-mix(in srgb, var(--acc) 70%, transparent); direction:ltr; animation:marq 14s linear infinite; }
+.pattern div:nth-child(even) { animation-direction:reverse; color:var(--acc); -webkit-text-stroke:0; opacity:.9; }
+@keyframes marq { from { translate:0; } to { translate:-50%; } }
+
+.disp { font-family:var(--disp); font-weight:700; line-height:.86; letter-spacing:.5px; }
+h1 { font:700 78px/.88 var(--disp); }
+h2 { font:800 28px/1.15 var(--body); }
+.kicker { font-size:14px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; }
+.kicker::before { content:'● '; color:var(--acc); }
+.huge { font:700 190px/.78 var(--disp); direction:ltr; text-align:right; letter-spacing:-2px; }
+.big { font:700 128px/.82 var(--disp); direction:ltr; text-align:right; }
+.acc { color:var(--acc); }
+p.sub { font-size:18px; line-height:1.45; }
+.small { font-size:13px; opacity:.72; line-height:1.4; }
+.chip { display:inline-block; border:2px solid currentColor; padding:5px 12px; border-radius:99px; font-weight:800; font-size:14px; margin:0 0 6px 6px; }
+.chips { line-height:1; }
+.list { display:flex; flex-direction:column; gap:2px; }
+.row { display:flex; align-items:baseline; gap:12px; padding:7px 0; border-bottom:2px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+.row .n { font:700 44px/1 var(--disp); width:30px; flex:none; color:var(--acc); }
+.row .nm { font-weight:800; font-size:20px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; unicode-bidi:plaintext; }
+.row .v { margin-inline-start:auto; font-size:14px; opacity:.75; white-space:nowrap; }
+.row.first .nm { font-size:26px; }
+.bar { height:14px; border-radius:9px; background:color-mix(in srgb, var(--ink) 15%, transparent); overflow:hidden; margin-top:4px; }
+.bar b { display:block; height:100%; background:var(--ink); border-radius:9px; width:0; transition:width 1.2s cubic-bezier(.2,.8,.2,1) .5s; }
 .slide.on .bar b { width:var(--w); }
-.btn { background:#fff; color:#111; border:0; border-radius:99px; padding:15px 22px; font:800 18px var(--font); cursor:pointer; width:100%; }
-.btn.ghost { background:#fff2; color:#fff; }
+.btn { background:var(--ink); color:var(--bg); border:0; border-radius:99px; padding:15px 22px; font:800 18px var(--body); cursor:pointer; width:100%; }
+.btn.ghost { background:transparent; color:var(--ink); border:2px solid var(--ink); }
+.share { position:absolute !important; bottom:26px; left:50%; translate:-50% 0; width:auto !important; padding:12px 26px; z-index:25 !important; font-size:16px; box-shadow:0 6px 0 color-mix(in srgb, var(--ink) 30%, transparent); }
 .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.card { background:#ffffff1c; border-radius:18px; padding:14px; min-width:0; overflow:hidden; }
-.card .k { font-size:13px; opacity:.75; }
-.card .val { font-size:clamp(20px,6.5vw,28px); font-weight:900; direction:ltr; text-align:right; }
-.typed { font-size:24px; line-height:1.4; font-weight:600; background:#0003; border-radius:16px; padding:18px; min-height:120px; direction:auto; unicode-bidi:plaintext; }
-.typed::after { content:'▌'; animation:blink 1s steps(1) infinite; }
+.card { border:2px solid var(--ink); border-radius:18px; padding:12px 14px; min-width:0; }
+.card .k { font-size:13px; font-weight:600; }
+.card .val { font:700 clamp(36px,12vw,52px)/1 var(--disp); direction:ltr; text-align:right; }
+.typed { font-size:23px; line-height:1.4; font-weight:800; border:3px solid var(--ink); border-radius:18px; padding:18px; min-height:130px; unicode-bidi:plaintext; text-align:start; }
+.typed::after { content:'▌'; color:var(--acc); animation:blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity:0; } }
 .months { display:grid; grid-template-columns:repeat(4,1fr); gap:10px 8px; }
-.month .mn { font-size:11px; font-weight:600; opacity:.8; margin-bottom:3px; }
-.month .cells { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; direction:rtl; }
-.month .cells i { aspect-ratio:1; border-radius:2px; background:#ffffff22; }
-.clock { display:flex; align-items:flex-end; gap:3px; height:140px; direction:ltr; }
-.clock i { flex:1; background:#fff8; border-radius:3px 3px 0 0; height:0; transition:height 1s cubic-bezier(.2,.8,.2,1); }
-.clock i.peak { background:#fff; }
-.clock-l { display:flex; justify-content:space-between; direction:ltr; font-size:11px; opacity:.7; }
-.emoji { font-size:84px; line-height:1; }
+.month .mn { font-size:11px; font-weight:800; margin-bottom:3px; }
+.month .cells { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+.month .cells i { aspect-ratio:1; border-radius:2px; background:color-mix(in srgb, var(--ink) 14%, transparent); }
+.month .cells i.on { background:var(--ink); }
+.clock { display:flex; align-items:flex-end; gap:3px; height:130px; direction:ltr; }
+.clock i { flex:1; background:color-mix(in srgb, var(--ink) 45%, transparent); border-radius:4px 4px 0 0; height:0; transition:height 1s cubic-bezier(.2,.8,.2,1); }
+.clock i.peak { background:var(--acc); }
+.clock-l { display:flex; justify-content:space-between; direction:ltr; font-size:11px; font-weight:600; opacity:.7; }
+.emoji { font-size:76px; line-height:1; }
 .quiz { display:flex; flex-direction:column; gap:10px; }
-.quiz .btn.right { background:#3ddc84; color:#06210f; }
-.quiz .btn.wrong { background:#ff5a5f; color:#fff; }
+.quiz .btn { background:transparent; color:var(--ink); border:3px solid var(--ink); font-size:22px; }
+.quiz .btn.right { background:var(--ink); color:var(--bg); }
+.quiz .btn.wrong { opacity:.35; text-decoration:line-through; }
+.drum { font:700 120px/.9 var(--disp); text-align:center; direction:ltr; color:var(--acc); }
+.receipt { background:#fff; color:#1c1917; border-radius:4px; padding:16px 18px; font-family:ui-monospace,Menlo,monospace; box-shadow:0 10px 30px #0003; rotate:-1.5deg; }
+.receipt div { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed #bbb; font-size:14px; }
 .swatches { display:flex; gap:10px; justify-content:center; }
-.swatches button { width:42px; height:42px; border-radius:50%; border:3px solid transparent; cursor:pointer; }
-.swatches button.sel { border-color:#fff; }
-#cardPreview { width:100%; max-height:52vh; object-fit:contain; border-radius:16px; box-shadow:0 10px 40px #0007; }
-.drum { font-size:64px; font-weight:900; text-align:center; direction:ltr; }
-.hint { position:absolute; bottom:18px; left:0; right:0; text-align:center; font-size:13px; opacity:.6 !important; transform:none !important; }
+.swatches button { width:40px; height:40px; border-radius:50%; border:3px solid transparent; cursor:pointer; }
+.swatches button.sel { border-color:var(--ink); }
+#cardPreview { display:block; height:min(50vh,420px); margin:0 auto; border-radius:14px; box-shadow:0 10px 40px #0006; }
+.gender { display:flex; gap:8px; }
+.gender button { flex:1; background:transparent; color:var(--ink); border:2px solid var(--ink); border-radius:99px; padding:9px; font:800 15px var(--body); cursor:pointer; }
+.gender button.sel { background:var(--ink); color:var(--bg); }
+.hint { position:absolute !important; bottom:16px; left:0; right:0; text-align:center; font-size:12px; font-weight:600; }
+#toast { position:absolute; bottom:90px; left:50%; translate:-50% 20px; z-index:40; background:#111; color:#fff; padding:10px 18px; border-radius:99px; font-weight:600; font-size:14px; opacity:0; transition:.3s; pointer-events:none; white-space:nowrap; }
+#toast.show { opacity:1; translate:-50% 0; }
 </style>
 </head>
 <body>
@@ -76,11 +109,13 @@ p.sub { font-size:19px; line-height:1.45; opacity:.92; }
   <div id="bars"></div>
   <div id="ctrl"><button id="mute" title="שקט (m)">🔊</button><button id="pause" title="השהיה (p)">⏸</button></div>
   <div id="stage"></div>
+  <div id="toast"></div>
 </div>
 <script>
 const RAW = /*__DATA__*/null;
+const REPO = 'github.com/asaf5767/hebrew-claude-wrapped';
 const DEMO = {
-  year: 2026, name: 'דנה', coverage: { firstDay: '2026-01-04', partial: false },
+  year: 2026, name: 'דנה', gender: '', coverage: { firstDay: '2026-01-04', partial: false },
   days: (() => { const o = {}; const d = new Date(2026,0,4); while (d < new Date(2026,11,3)) { if (Math.random() < .62) o[d.toISOString().slice(0,10)] = Math.round(Math.random()**2*90)+1; d.setDate(d.getDate()+1);} return o; })(),
   daysActive: 207, longestStreak: 23, hours: 412, hoursSummed: 561, sessions: 1288, prompts: 9734,
   promptWords: 241300, claudeWords: 3120400, longestPrompt: 1840,
@@ -88,7 +123,7 @@ const DEMO = {
   models: [{ name:'Opus 4.5', count:5400, pct:58 }, { name:'Sonnet 4.5', count:3100, pct:33 }, { name:'Haiku 4.5', count:830, pct:9 }],
   projects: [{ name:'landing-page-hummus', hours:96.5, sessions:210 }, { name:'n8n-bots', hours:71, sessions:180 }, { name:'thesis', hours:44, sessions:91 }, { name:'portfolio', hours:30.2, sessions:70 }, { name:'family-budget', hours:12, sessions:31 }],
   skills: [{ name:'frontend-design', count:142 }, { name:'pptx', count:61 }, { name:'brainstorming', count:40 }, { name:'xlsx', count:22 }],
-  tools: [{ name:'Bash', count:20340 }, { name:'Edit', count:14100 }, { name:'Read', count:13200 }, { name:'Write', count:4100 }, { name:'Grep', count:3900 }, { name:'MCP', count:1300 }],
+  tools: [{ name:'Bash', count:20340 }, { name:'Edit', count:14100 }, { name:'Read', count:13200 }, { name:'Write', count:4100 }, { name:'Grep', count:3900 }],
   genres: [{ name:'בונה אפליקציות ואתרים', count:420 }, { name:'מתקן באגים', count:301 }, { name:'אוטומציות וסוכנים', count:188 }, { name:'כתיבה ותוכן', count:120 }],
   langs: [{ name:'TypeScript', count:9100 }, { name:'Python', count:4300 }, { name:'CSS', count:2100 }, { name:'Markdown', count:1800 }],
   clock: [210,120,80,30,10,5,20,90,330,560,610,640,500,520,600,640,610,580,450,390,480,560,520,380],
@@ -99,219 +134,262 @@ const DEMO = {
   firstPrompt: { ts: Date.parse('2026-01-04T09:12:00'), text: 'יאללה, בוא נבנה דף נחיתה לחומוסייה של אבא שלי. שיהיה צבעוני ושיעבוד טוב בנייד' },
   gitCommits: 1830, linesWritten: 412000, subagents: 940, webSearches: 610,
 };
-const D = (RAW && !new URLSearchParams(location.search).has('demo')) ? RAW : DEMO;
+const Q = new URLSearchParams(location.search);
+const D = (RAW && !Q.has('demo')) ? RAW : DEMO;
+let GENDER = Q.get('g') || localStorage.getItem('cw-g') || D.gender || '';
 
 // ---------- helpers ----------
 const $ = s => document.querySelector(s);
 const fmt = n => Math.round(n).toLocaleString('he-IL');
 const fmt1 = n => (Math.round(n * 10) / 10).toLocaleString('he-IL');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const G = (m, f, n) => GENDER === 'm' ? m : GENDER === 'f' ? f : (n ?? m + '/' + f);
 const MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 const DAYS = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
-const heDate = k => { const d = new Date(k + (String(k).length === 10 ? 'T12:00' : '')); return `${d.getDate()} ב${MONTHS[d.getMonth()]}`; };
-const avgWords = D.prompts ? D.promptWords / D.prompts : 0;
+const heDate = k => { const d = new Date(String(k).length === 10 ? k + 'T12:00' : k); return `${d.getDate()} ב${MONTHS[d.getMonth()]}`; };
 const R = D.receipts || {};
+const P = D.prompts || 1;
+const avgWords = D.prompts ? D.promptWords / D.prompts : 0;
 const peakHour = D.clock ? D.clock.indexOf(Math.max(...D.clock)) : 0;
-const nightShare = D.clock ? [22,23,0,1,2,3].reduce((a,h) => a + D.clock[h], 0) / (D.prompts || 1) : 0;
+const nightShare = D.clock ? [22,23,0,1,2,3].reduce((a, h) => a + D.clock[h], 0) / P : 0;
 const topGenre = D.genres?.[0]?.name || '';
 
-function clockLabel(h) {
-  if (h >= 5 && h < 11) return ['ציפור בוקר', '🐦', 'הקפה עוד חם וכבר יש פרומפט.'];
-  if (h >= 11 && h < 17) return ['שעות המשרד', '💼', 'עובדים כמו שצריך. מקצוענים.'];
-  if (h >= 17 && h < 22) return ['אחרי העבודה', '🌆', 'העבודה האמיתית מתחילה אחרי שכולם הולכים הביתה.'];
-  return ['ינשוף לילה', '🦉', 'כשכל הארץ ישנה, את/ה ו-Claude עדיין בונים.'];
+// Playful "top X%" — a made-up log-normal curve of yearly hours (median 40h). Clearly labelled as a guess.
+function topPercent(h) {
+  if (!h) return null;
+  const z = (Math.log(h) - Math.log(40)) / 1.25;
+  const erf = x => { const t = 1 / (1 + .3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+  const top = 100 * (1 - .5 * (1 + erf(z / Math.SQRT2)));
+  return top < 1 ? Math.max(.1, Math.round(top * 10) / 10) : Math.round(top);
 }
+const TOP = topPercent(D.hours);
 
-// ---------- personality ----------
-const PERSONAS = [
-  { key:'chafran', t:'החפרן/ית', e:'⛏️', d:'אף פעם לא שלחת פרומפט של שורה אחת. את/ה מסביר/ה הכל, עם הקשר, דוגמאות והערות שוליים. Claude אוהב את זה.', s: avgWords / 55 },
-  { key:'yalla',   t:'ה"יאללה, תעשה"', e:'⚡', d:'קצר, ישיר, בלי הקדמות. "תתקן". "עוד". "יאללה". זמן זה כסף.', s: avgWords ? 9 / avgWords : 0 },
-  { key:'nice',    t:'הנחמד/ה מדי', e:'🥹', d:'בבקשה, תודה, סליחה. כשהבינה המלאכותית תשתלט על העולם, את/ה ברשימה של הטובים.', s: ((R.please||0) + (R.thanks||0)) / (D.prompts || 1) / 0.18 },
-  { key:'perfect', t:'הפרפקציוניסט/ית', e:'🧐', d:'"עדיין לא". "שוב". "לא נכון". אצלך שום דבר לא יוצא לפני שהוא מושלם.', s: (R.pushback||0) / (D.prompts || 1) / 0.05 },
-  { key:'owl',     t:'ינשוף הלילה', e:'🦉', d:'השעות הכי טובות שלך מתחילות אחרי 22:00. קפה, מסך כהה, ו-Claude.', s: nightShare / 0.22 },
-  { key:'maestro', t:'המנצח/ת על התזמורת', e:'🎻', d:'למה לעשות דבר אחד כשאפשר להפעיל עשרה סוכנים במקביל? את/ה מנהל/ת צוות שלם.', s: (D.subagents||0) / (D.sessions || 1) / 0.6 },
-  { key:'startup', t:'הסטארטאפיסט/ית', e:'🚀', d:'עוד פרויקט, עוד רעיון, עוד MVP. אם יש בעיה בעולם, את/ה כבר בונה לה אפליקציה.', s: (topGenre.startsWith('בונה') ? 0.9 : 0.3) + (D.projects?.length || 0) / 12 },
-  { key:'plumber', t:'השרברב/ית', e:'🔧', d:'משהו דולף? את/ה שם/ה. שגיאות, באגים וקריסות הם הלחם והחמאה שלך.', s: topGenre === 'מתקן באגים' ? 1.15 : 0 },
-  { key:'auto',    t:'המְמַכֵּן/ת', e:'🤖', d:'כל משימה שחוזרת פעמיים הופכת אצלך לאוטומציה. המטרה: לא לעשות שום דבר בעצמך.', s: topGenre === 'אוטומציות וסוכנים' ? 1.15 : 0 },
-  { key:'writer',  t:'הקופירייטר/ית', e:'✍️', d:'פוסטים, מיילים, תסריטים. מילים הן הכלי שלך, ו-Claude הוא העורך הכי סבלני בעולם.', s: topGenre === 'כתיבה ותוכן' ? 1.15 : 0 },
-  { key:'curious', t:'הסקרן/ית', e:'🔍', d:'"איך זה עובד?", "מה ההבדל?", "תסביר לי". השנה למדת יותר מבתואר.', s: topGenre === 'מחקר ולמידה' ? 1.15 : 0 },
-];
-const persona = PERSONAS.slice().sort((a, b) => b.s - a.s)[0];
+// ---------- palettes: bold, flat, high contrast ----------
+const C = {
+  cream:  ['#F3EDE2', '#16110D', '#E8452C'],
+  ink:    ['#141414', '#F3EDE2', '#C6F432'],
+  lime:   ['#C6F432', '#141414', '#7B5CFF'],
+  violet: ['#7B5CFF', '#FFFFFF', '#FFE14D'],
+  orange: ['#FF5A36', '#1A0B2E', '#FFE14D'],
+  yellow: ['#FFE14D', '#141414', '#FF5A36'],
+  blue:   ['#1F4BFF', '#FFFFFF', '#FF7AC6'],
+  pink:   ['#FF7AC6', '#1A0B2E', '#1F4BFF'],
+  night:  ['#0B1640', '#FFE14D', '#FF7AC6'],
+  teal:   ['#0F766E', '#F3EDE2', '#FFE14D'],
+  red:    ['#E8452C', '#FFFFFF', '#141414'],
+  plum:   ['#2A0E3D', '#C6F432', '#FF5A36'],
+};
+
+// ---------- persona ----------
+function personaFor() {
+  const list = [
+    { t: G('החפרן', 'החפרנית', 'החפרן/ית'), e:'⛏️', d:`אף פעם לא שלחת פרומפט של שורה אחת. ${G('אתה מסביר', 'את מסבירה', 'את/ה מסביר/ה')} הכל, עם הקשר, דוגמאות והערות שוליים.`, s: avgWords / 55 },
+    { t:'"יאללה, תעשה"', e:'⚡', d:'קצר, ישיר, בלי הקדמות. "תתקן". "עוד". "יאללה". זמן זה כסף.', s: avgWords ? 9 / avgWords : 0 },
+    { t: G('הנחמד מדי', 'הנחמדה מדי', 'הנחמד/ה מדי'), e:'🥹', d:`בבקשה, תודה, סליחה. כשהבינה המלאכותית תשתלט על העולם, ${G('אתה', 'את', 'את/ה')} ברשימה של הטובים.`, s: ((R.please || 0) + (R.thanks || 0)) / P / .18 },
+    { t: G('הפרפקציוניסט', 'הפרפקציוניסטית', 'הפרפקציוניסט/ית'), e:'🧐', d:'"עדיין לא". "שוב". "לא נכון". אצלך שום דבר לא יוצא לפני שהוא מושלם.', s: (R.pushback || 0) / P / .05 },
+    { t:'ינשוף הלילה', e:'🦉', d:'השעות הכי טובות שלך מתחילות אחרי 22:00. קפה, מסך כהה, ו-Claude.', s: nightShare / .22 },
+    { t: G('המנצח על התזמורת', 'המנצחת על התזמורת', 'המנצח/ת על התזמורת'), e:'🎻', d:`למה לעשות דבר אחד כשאפשר להפעיל עשרה סוכנים במקביל? ${G('אתה מנהל', 'את מנהלת', 'את/ה מנהל/ת')} צוות שלם.`, s: (D.subagents || 0) / (D.sessions || 1) / .6 },
+    { t: G('הסטארטאפיסט', 'הסטארטאפיסטית', 'הסטארטאפיסט/ית'), e:'🚀', d:`עוד פרויקט, עוד רעיון, עוד MVP. אם יש בעיה בעולם, ${G('אתה כבר בונה', 'את כבר בונה', 'את/ה כבר בונה')} לה אפליקציה.`, s: (topGenre.startsWith('בונה') ? .9 : .3) + (D.projects?.length || 0) / 12 },
+    { t: G('השרברב', 'השרברבית', 'השרברב/ית'), e:'🔧', d:'משהו דולף? באגים, שגיאות וקריסות הם הלחם והחמאה שלך.', s: topGenre === 'מתקן באגים' ? 1.15 : 0 },
+    { t: G('המְמַכֵּן', 'המְמַכֶּנֶת', 'המְמַכֵּן/ת'), e:'🤖', d:'כל משימה שחוזרת פעמיים הופכת אצלך לאוטומציה. המטרה: לא לעשות שום דבר לבד.', s: topGenre === 'אוטומציות וסוכנים' ? 1.15 : 0 },
+    { t: G('הקופירייטר', 'הקופירייטרית', 'הקופירייטר/ית'), e:'✍️', d:'פוסטים, מיילים, תסריטים. מילים הן הכלי שלך, ו-Claude הוא העורך הכי סבלני בעולם.', s: topGenre === 'כתיבה ותוכן' ? 1.15 : 0 },
+    { t: G('הסקרן', 'הסקרנית', 'הסקרן/ית'), e:'🔍', d:'"איך זה עובד?", "מה ההבדל?", "תסביר לי". השנה למדת יותר מבתואר.', s: topGenre === 'מחקר ולמידה' ? 1.15 : 0 },
+  ];
+  const p = list.sort((a, b) => b.s - a.s)[0];
+  // three "DNA" traits — the bit people screenshot and compare
+  p.traits = [
+    nightShare > .15 || peakHour >= 22 || peakHour < 5 ? 'חיית לילה 🌙' : peakHour < 11 ? 'חיית בוקר ☀️' : peakHour < 17 ? 'שעות משרד 💼' : 'אחרי העבודה 🌆',
+    avgWords > 35 ? 'פרומפטים ארוכים 📜' : avgWords < 12 ? 'קצר ולעניין ⚡' : 'מאוזן ⚖️',
+    (R.swears || 0) / P > .012 ? 'עצבים 🤬' : ((R.please || 0) + (R.thanks || 0)) / P > .1 ? 'נימוס ברמות 🙏' : (R.pushback || 0) / P > .04 ? 'סטנדרטים גבוהים 🧐' : 'על הנינוח 😎',
+  ];
+  return p;
+}
 
 // ---------- slides ----------
-const S = [];
-const add = (bg, html, opts = {}) => S.push({ bg, html, ...opts });
-const g = (a, b) => `linear-gradient(160deg, ${a}, ${b})`;
-const blobs = (c1, c2) => `<div class="blob" style="width:260px;height:260px;background:${c1};top:-60px;left:-80px"></div><div class="blob" style="width:220px;height:220px;background:${c2};bottom:-40px;right:-60px;animation-delay:-4s!important"></div>`;
+let S = [], persona;
 const st = n => `style="--d:${n}"`;
+const shape = (kind, css) => `<div class="shape ${kind}" style="${css}"></div>`;
+const pattern = txt => `<div class="pattern">${Array.from({ length: 5 }, () => `<div>${(txt + ' ').repeat(8)}</div>`).join('')}</div>`;
+const shareBtn = `<button class="btn share" data-share>שיתוף 📤</button>`;
 
-add(g('#D97757', '#7a2e1a'), `${blobs('#ffb38a', '#ff3d6e')}
-  <div class="kicker" ${st(.1)}>✦ פרויקט מעריצים לא רשמי</div>
-  <h1 ${st(.25)}>${D.name ? esc(D.name) + ',<br>' : ''}השנה שלך<br>עם Claude</h1>
-  <div class="big" ${st(.45)}>${D.year}</div>
-  <p class="sub" ${st(.65)}>קחו נשימה. הדליקו סאונד. 🎧</p>
-  <button class="btn" data-start ${st(.85)}>יאללה, מתחילים</button>
-  <div class="hint">הקישו כדי להתקדם · צד ימין = אחורה · לחיצה ארוכה = עצירה</div>`, { dur: 0, cover: true });
+function buildSlides() {
+  S = [];
+  persona = personaFor();
+  const add = (pal, html, o = {}) => S.push({ pal: C[pal], html: html + (o.card ? shareBtn : ''), ...o });
 
-if (D.firstPrompt) add(g('#2b1a5a', '#0e0a20'), `${blobs('#7b5cff', '#ff7ac6')}
-  <div class="kicker" ${st(.1)}>הכל התחיל ב-${heDate(new Date(D.firstPrompt.ts).toISOString().slice(0, 10))}</div>
-  <h2 ${st(.25)}>הפרומפט הראשון שלך השנה:</h2>
-  <div class="typed" data-type="${esc(D.firstPrompt.text)}" ${st(.45)}></div>
-  <p class="small" ${st(.6)}>מי ידע לאן זה יוביל...</p>`, { dur: 9000 });
+  add('cream', `${pattern(D.year)}
+    <div style="flex:1"></div>
+    <div class="kicker" ${st(.1)}>פרויקט מעריצים לא רשמי</div>
+    <h1 ${st(.25)} style="--d:.25;font-size:96px">${D.name ? esc(D.name) + ',<br>' : ''}השנה שלך<br>עם <span class="acc">Claude</span></h1>
+    <div class="gender" ${st(.45)}><button data-g="m" class="${GENDER === 'm' ? 'sel' : ''}">אני בן</button><button data-g="f" class="${GENDER === 'f' ? 'sel' : ''}">אני בת</button></div>
+    <button class="btn" data-start ${st(.6)}>יאללה, מתחילים 🎧</button>
+    <div class="hint">הקשה = הבא · צד ימין = אחורה · לחיצה ארוכה = עצירה</div>`, { dur: 0, cover: true });
 
-if (D.daysActive) {
-  const max = Math.max(1, ...Object.values(D.days || {}));
-  const months = MONTHS.map((m, mi) => {
-    const first = new Date(D.year, mi, 1), n = new Date(D.year, mi + 1, 0).getDate();
-    let cells = '<i style="visibility:hidden"></i>'.repeat(first.getDay());
-    for (let d = 1; d <= n; d++) {
-      const k = `${D.year}-${String(mi + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      const v = D.days?.[k] || 0;
-      cells += `<i style="${v ? `background:rgba(255,255,255,${.3 + .7 * Math.sqrt(v / max)})` : ''}"></i>`;
-    }
-    return `<div class="month"><div class="mn">${m}</div><div class="cells">${cells}</div></div>`;
-  }).join('');
-  add(g('#0f766e', '#052e2b'), `${blobs('#2dd4bf', '#a3e635')}
-    <div class="kicker" ${st(.1)}>ימים פעילים</div>
-    <div class="mid" ${st(.2)}><span data-count="${D.daysActive}">0</span></div>
-    <p class="sub" ${st(.3)}>ימים עם Claude השנה. הרצף הכי ארוך: <b>${D.longestStreak} ימים</b> ברצף. ${D.longestStreak >= 14 ? 'זו כבר מערכת יחסים.' : 'מתחילים לבנות הרגל.'}</p>
-    <div class="months" ${st(.45)}>${months}</div>`, { dur: 9000 });
-}
+  if (D.firstPrompt) add('plum', `${shape('circle', 'width:300px;height:300px;top:-120px;left:-110px')}
+    <div class="kicker" ${st(.1)}>${heDate(new Date(D.firstPrompt.ts))}. הכל התחיל כאן.</div>
+    <h1 ${st(.2)}>הפרומפט הראשון<br>שלך השנה</h1>
+    <div class="typed" data-type="${esc(D.firstPrompt.text)}" ${st(.4)}></div>
+    <p class="small" ${st(.6)}>מי ידע לאן זה יוביל...</p>`, { dur: 9000 });
 
-if (D.hours) {
-  const opts = [D.hours, Math.max(1, Math.round(D.hours * .4)), Math.round(D.hours * 2.3) + 3].sort(() => Math.random() - .5);
-  add(g('#1d4ed8', '#0b1a4a'), `${blobs('#60a5fa', '#f472b6')}
-    <div class="kicker" ${st(.1)}>חידון קטן 🤔</div>
-    <h2 ${st(.2)}>כמה שעות לדעתך עבדת עם Claude השנה?</h2>
-    <div class="quiz" ${st(.4)}>${opts.map(o => `<button class="btn ghost" data-quiz="${o}">${fmt(o)} שעות</button>`).join('')}</div>
-    <p class="small" data-quiz-msg ${st(.5)}></p>`, { dur: 0 });
+  if (D.daysActive) {
+    const months = MONTHS.map((m, mi) => {
+      const first = new Date(D.year, mi, 1), n = new Date(D.year, mi + 1, 0).getDate();
+      let cells = '<i style="visibility:hidden"></i>'.repeat(first.getDay());
+      for (let d = 1; d <= n; d++) cells += `<i class="${D.days?.[`${D.year}-${String(mi + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`] ? 'on' : ''}"></i>`;
+      return `<div class="month"><div class="mn">${m}</div><div class="cells">${cells}</div></div>`;
+    }).join('');
+    add('lime', `
+      <div class="kicker" ${st(.1)}>ימים פעילים</div>
+      <div class="huge" ${st(.2)}><span data-count="${D.daysActive}">0</span></div>
+      <p class="sub" ${st(.3)}><b>${D.longestStreak} ימים ברצף</b> היה השיא שלך. ${D.longestStreak >= 14 ? 'זו כבר מערכת יחסים.' : 'מתחילים לבנות הרגל.'}</p>
+      <div class="months" ${st(.45)}>${months}</div>`, { dur: 9000, card: () => ({ kicker: 'ימים פעילים עם Claude', big: fmt(D.daysActive), title: `רצף שיא: ${D.longestStreak} ימים`, shape: 'flower' }) });
+  }
 
-  const cmp = [
-    [D.hours / 12, 'טיסות ישירות מתל אביב לניו יורק ✈️'],
-    [D.hours * 60 / 45, 'פקקים באיילון בשעת עומס 🚗'],
-    [D.hours / 1.75, 'משחקי כדורגל (כולל תוספת זמן) ⚽'],
-    [D.hours / 8, 'ימי עבודה מלאים 💼'],
-  ].filter(c => c[0] >= 1).slice(0, 3);
-  add(g('#c2410c', '#3b1004'), `${blobs('#fb923c', '#facc15')}
-    <div class="kicker" ${st(.1)}>זמן עם Claude</div>
-    <div class="big" ${st(.2)}><span data-count="${D.hours}">0</span></div>
-    <h2 ${st(.3)}>שעות של עבודה משותפת</h2>
-    <div class="list" ${st(.5)}>${cmp.map(c => `<div class="row"><span class="pill">${fmt(c[0])}</span><span>${c[1]}</span></div>`).join('')}</div>
-    ${D.hoursSummed > D.hours ? `<p class="small" ${st(.7)}>ואם סופרים את כל הסשנים שרצו במקביל: ${fmt(D.hoursSummed)} שעות. מולטיטסקינג ברמות.</p>` : ''}`, { dur: 9000 });
-}
+  if (D.hours) {
+    const opts = [D.hours, Math.max(1, Math.round(D.hours * .4)), Math.round(D.hours * 2.3) + 3].sort(() => Math.random() - .5);
+    add('violet', `${shape('burst', 'width:260px;height:260px;bottom:-60px;left:-60px')}
+      <div class="kicker" ${st(.1)}>חידון קטן</div>
+      <h1 ${st(.2)}>כמה שעות ${G('עבדת', 'עבדת')} עם Claude השנה?</h1>
+      <div class="quiz" ${st(.4)}>${opts.map(o => `<button class="btn" data-quiz="${o}">${fmt(o)} שעות</button>`).join('')}</div>
+      <p class="sub" data-quiz-msg ${st(.5)}></p>`, { dur: 0 });
 
-if (D.lang && (D.lang.hebrew + D.lang.english + D.lang.mixed) > 0) {
-  const L = D.lang, tot = L.hebrew + L.english + L.mixed;
-  const pc = x => Math.round(100 * x / tot);
-  const verdict = L.mixed >= L.hebrew && L.mixed >= L.english ? ['עברנגלית גאה 🇮🇱🇺🇸', '"תעשה לי refactor לקומפוננטה של ה-header". ככה מדברים פה.']
-    : L.hebrew >= L.english ? ['עברית בלבד, בבקשה 🇮🇱', 'אליעזר בן יהודה היה גאה. Claude מבין עברית מצוין, ואת/ה דואג/ת שהוא יתאמן.']
-    : ['English, please 🇺🇸', 'רוב הפרומפטים באנגלית. אולי השנה הבאה בעברית?'];
-  add(g('#0369a1', '#082f49'), `${blobs('#38bdf8', '#e0f2fe')}
-    <div class="kicker" ${st(.1)}>באיזו שפה דיברת עם Claude?</div>
-    <h1 ${st(.2)}>${verdict[0]}</h1>
-    <div class="list" ${st(.4)}>
-      ${[['עברית', L.hebrew], ['עברנגלית', L.mixed], ['English', L.english]].map(([n, v]) => `<div><div class="row"><span>${n}</span><span class="v">${pc(v)}%</span></div><div class="bar"><b style="--w:${pc(v)}%"></b></div></div>`).join('')}
+    const cmp = [
+      [D.hours / 12, 'טיסות לניו יורק ✈️'],
+      [D.hours * 60 / 45, 'פקקים באיילון 🚗'],
+      [D.hours / 1.75, 'משחקי כדורגל ⚽'],
+    ].filter(c => c[0] >= 1);
+    add('orange', `${shape('circle', 'width:360px;height:360px;top:-150px;left:-150px')}
+      <div class="kicker" ${st(.1)}>זמן עם Claude</div>
+      <div class="huge" ${st(.2)}><span data-count="${D.hours}">0</span></div>
+      <h1 ${st(.3)}>שעות ביחד</h1>
+      <div class="list" ${st(.5)}>${cmp.map(c => `<div class="row"><span class="nm">${c[1]}</span><span class="v" style="font-size:20px;font-weight:800;opacity:1">${fmt(c[0])}</span></div>`).join('')}</div>`,
+      { dur: 9000, card: () => ({ kicker: 'השנה עבדתי עם Claude', big: fmt(D.hours), title: 'שעות', sub: cmp.length ? `זה ${fmt(cmp[1]?.[0] || cmp[0][0])} ${cmp[1]?.[1] || cmp[0][1]}` : '', shape: 'circle' }) });
+  }
+
+  if (TOP) add('ink', `${shape('ring', 'width:330px;height:330px;top:-90px;left:-120px')}
+    <div class="kicker" ${st(.1)}>איפה ${G('אתה', 'את', 'את/ה')} ביחס לכולם?</div>
+    <h1 ${st(.2)}>${G('אתה', 'את', 'את/ה')} בטופ</h1>
+    <div class="huge acc" ${st(.35)}>${TOP}%</div>
+    <h2 ${st(.5)}>של משתמשי Claude Code</h2>
+    <p class="small" ${st(.7)}>* הערכה בלבד, לפי השעות שלך מול עקומה מומצאת. אבל מותר להתגאות.</p>`,
+    { dur: 8000, card: () => ({ kicker: 'אני בטופ', big: `${TOP}%`, title: 'של משתמשי Claude Code', sub: '(הערכה בלבד 😉)', shape: 'ring' }) });
+
+  if (D.lang && (D.lang.hebrew + D.lang.english + D.lang.mixed) > 0) {
+    const L = D.lang, tot = L.hebrew + L.english + L.mixed, pc = x => Math.round(100 * x / tot);
+    const v = L.mixed >= L.hebrew && L.mixed >= L.english ? ['עברנגלית', '"תעשה לי refactor לקומפוננטה של ה-header". ככה מדברים פה.']
+      : L.hebrew >= L.english ? ['עברית בלבד', `אליעזר בן יהודה ${G('גאה בך', 'גאה בך')}. Claude מבין עברית מצוין, ו${G('אתה דואג', 'את דואגת', 'את/ה דואג/ת')} שיתאמן.`]
+      : ['English, please', 'רוב הפרומפטים באנגלית. אולי השנה הבאה בעברית?'];
+    add('yellow', `${shape('pill', 'width:420px;height:150px;top:40px;left:-140px;rotate:-20deg')}
+      <div class="kicker" ${st(.1)}>באיזו שפה דיברת עם Claude?</div>
+      <h1 ${st(.2)} style="--d:.2;font-size:100px">${v[0]}</h1>
+      <div class="list" ${st(.4)}>${[['עברית', L.hebrew], ['עברנגלית', L.mixed], ['English', L.english]].map(([n, x]) => `<div style="padding:4px 0"><div style="display:flex;justify-content:space-between;font-weight:800"><span>${n}</span><span>${pc(x)}%</span></div><div class="bar"><b style="--w:${pc(x)}%"></b></div></div>`).join('')}</div>
+      <p class="sub" ${st(.6)}>${v[1]}</p>`,
+      { dur: 8000, card: () => ({ kicker: 'השפה שלי עם Claude', big: v[0], bigSize: v[0].length > 8 ? 190 : 260, title: `${pc(L.hebrew)}% עברית · ${pc(L.mixed)}% עברנגלית · ${pc(L.english)}% English`, shape: 'pill' }) });
+  }
+
+  if (D.prompts) add('blue', `${shape('flower', 'width:240px;height:240px;top:-70px;left:-70px')}
+    <div class="kicker" ${st(.1)}>מילים, מילים, מילים</div>
+    <div class="big" ${st(.2)}><span data-count="${D.prompts}">0</span></div>
+    <h2 ${st(.25)}>פרומפטים ${G('שלחת', 'שלחת')}</h2>
+    <div class="grid2" ${st(.45)}>
+      <div class="card"><div class="k">מילים שכתבת</div><div class="val">${fmt(D.promptWords)}</div><div class="small">≈ ${fmt1(D.promptWords / 80000)} רומנים</div></div>
+      <div class="card"><div class="k">מילים ש-Claude כתב</div><div class="val">${fmt(D.claudeWords)}</div><div class="small">≈ ${fmt1(D.claudeWords / 80000)} רומנים</div></div>
     </div>
-    <p class="sub" ${st(.6)}>${verdict[1]}</p>`, { dur: 8000 });
-}
+    <p class="sub" ${st(.6)}>הפרומפט הכי ארוך: <b>${fmt(D.longestPrompt)} מילים</b>. ${D.longestPrompt > 800 ? 'זה כבר לא פרומפט, זו עבודה סמינריונית.' : 'קצר ולעניין.'}</p>`, { dur: 9000 });
 
-if (D.prompts) add(g('#7c3aed', '#1e0b3f'), `${blobs('#c084fc', '#22d3ee')}
-  <div class="kicker" ${st(.1)}>מילים, מילים, מילים</div>
-  <div class="mid" ${st(.2)}><span data-count="${D.prompts}">0</span></div>
-  <h2 ${st(.25)}>פרומפטים שלחת</h2>
-  <div class="grid2" ${st(.45)}>
-    <div class="card"><div class="k">מילים שכתבת</div><div class="val">${fmt(D.promptWords)}</div><div class="small">≈ ${fmt1(D.promptWords / 80000)} רומנים</div></div>
-    <div class="card"><div class="k">מילים ש-Claude כתב</div><div class="val">${fmt(D.claudeWords)}</div><div class="small">≈ ${fmt1(D.claudeWords / 80000)} רומנים</div></div>
-  </div>
-  <p class="sub" ${st(.6)}>הפרומפט הכי ארוך שלך: <b>${fmt(D.longestPrompt)} מילים</b>. ${D.longestPrompt > 800 ? 'זה כבר לא פרומפט, זו עבודה סמינריונית.' : 'קצר ולעניין.'}</p>`, { dur: 9000 });
+  if (D.models?.length) {
+    const m = D.models[0];
+    add('ink', `${shape('burst', 'width:520px;height:520px;top:50%;left:50%;margin:-260px 0 0 -260px;opacity:.13')}
+      <div class="kicker" ${st(.1)}>תופים בבקשה 🥁</div>
+      <h1 ${st(.2)}>המודל שהכי<br>עבד בשבילך</h1>
+      <div class="drum" data-drum="${esc(m.name)}" data-names="${esc(D.models.map(x => x.name).concat(['Opus', 'Sonnet', 'Haiku']).join('|'))}" ${st(.35)}>…</div>
+      <h2 style="text-align:center;--d:2.6">${m.pct}% מכל התשובות</h2>
+      <div class="list" style="--d:3">${D.models.slice(1).map(x => `<div class="row"><span class="nm">${esc(x.name)}</span><span class="v">${x.pct}%</span></div>`).join('')}</div>`,
+      { dur: 9000, card: () => ({ kicker: 'המודל שלי השנה', big: m.name, bigSize: m.name.length > 9 ? 200 : 260, title: `${m.pct}% מכל התשובות`, shape: 'burst' }) });
+  }
 
-if (D.models?.length) {
-  const m = D.models[0];
-  add(g('#111827', '#000'), `${blobs('#D97757', '#7c3aed')}
-    <div class="kicker" ${st(.1)}>תופים בבקשה... 🥁</div>
-    <h2 ${st(.2)}>המודל שהכי עבד בשבילך השנה:</h2>
-    <div class="drum" data-drum="${esc(m.name)}" data-names="${esc(D.models.map(x => x.name).concat(['Opus', 'Sonnet', 'Haiku']).join('|'))}" ${st(.35)}>…</div>
-    <p class="sub" style="text-align:center;--d:2.6">${m.pct}% מכל התשובות שקיבלת</p>
-    <div class="list" style="--d:3">${D.models.slice(1).map(x => `<div class="row"><span class="nm">${esc(x.name)}</span><span class="v">${x.pct}%</span></div>`).join('')}</div>`, { dur: 9000 });
-}
+  const listSlide = (pal, shp, kicker, title, items, val, sub) => add(pal, `${shp}
+    <div class="kicker" ${st(.1)}>${kicker}</div>
+    <h1 ${st(.2)}>${title}</h1>
+    <div class="list" ${st(.4)}>${items.map((x, i) => `<div class="row ${i ? '' : 'first'}"><span class="n">${i + 1}</span><span class="nm">${esc(x.name)}</span><span class="v">${val(x)}</span></div>`).join('')}</div>
+    ${sub ? `<p class="small" ${st(.6)}>${sub}</p>` : ''}`, { dur: 8000 });
 
-const listSlide = (bg, b, kicker, title, items, val, sub) => add(bg, `${b}
-  <div class="kicker" ${st(.1)}>${kicker}</div>
-  <h2 ${st(.2)}>${title}</h2>
-  <div class="list" ${st(.4)}>${items.map((x, i) => `<div class="row"><span class="n">${i + 1}</span><span class="nm">${esc(x.name)}</span><span class="v">${val(x)}</span></div>`).join('')}</div>
-  ${sub ? `<p class="small" ${st(.6)}>${sub}</p>` : ''}`, { dur: 8000 });
+  if (D.projects?.length) listSlide('pink', shape('circle', 'width:220px;height:220px;top:-80px;left:-60px'), 'הפרויקטים שלך', 'איפה בילית<br>הכי הרבה', D.projects, x => `${fmt1(x.hours)} ש׳`, `${fmt(D.sessions)} סשנים בסך הכל.`);
+  if (D.genres?.length) listSlide('teal', shape('pill', 'width:300px;height:110px;top:50px;left:-90px;rotate:25deg'), 'הז׳אנר שלך', esc(D.genres[0].name), D.genres, x => fmt(x.count), 'לפי מה שביקשת בתחילת כל שיחה.');
+  if (D.skills?.length) listSlide('yellow', shape('flower', 'width:200px;height:200px;top:-50px;left:-50px'), 'הסקילים הכי מושמעים', 'הלהיטים<br>שלך 🎶', D.skills, x => `${fmt(x.count)} השמעות`);
+  if (D.tools?.length) listSlide('cream', shape('burst', 'width:220px;height:220px;top:-60px;left:-60px'), 'ארגז הכלים', 'במה Claude<br>השתמש', D.tools, x => fmt(x.count), D.gitCommits ? `ועוד ${fmt(D.gitCommits)} קומיטים ו-${fmt(D.linesWritten)} שורות קוד.` : '');
+  if (D.langs?.length) listSlide('plum', shape('ring', 'width:240px;height:240px;top:-90px;left:-90px'), 'שפות תכנות', 'באיזו שפה<br>Claude כתב', D.langs, () => '');
 
-if (D.projects?.length) listSlide(g('#be185d', '#3f0a20'), blobs('#f9a8d4', '#fde047'), 'הפרויקטים שלך', 'איפה בילית הכי הרבה זמן', D.projects, x => `${fmt1(x.hours)} ש׳`, `${fmt(D.sessions)} סשנים בסך הכל.`);
-if (D.genres?.length) listSlide(g('#15803d', '#052e16'), blobs('#86efac', '#fde047'), 'הז׳אנרים שלך', `השנה היית בעיקר ${esc(D.genres[0].name)}`, D.genres, x => `${fmt(x.count)}`, 'לפי מה שביקשת בתחילת כל שיחה.');
-if (D.skills?.length) listSlide(g('#a16207', '#2a1a02'), blobs('#fde047', '#fb923c'), 'הסקילים הכי מושמעים', 'הלהיטים שלך 🎶', D.skills, x => `${fmt(x.count)} השמעות`);
-if (D.tools?.length) listSlide(g('#334155', '#0f172a'), blobs('#94a3b8', '#38bdf8'), 'ארגז הכלים של Claude', 'במה Claude השתמש הכי הרבה', D.tools, x => fmt(x.count), D.gitCommits ? `ועוד ${fmt(D.gitCommits)} קומיטים ו-${fmt(D.linesWritten)} שורות קוד שנכתבו.` : '');
-if (D.langs?.length) listSlide(g('#0e7490', '#042f2e'), blobs('#67e8f9', '#a78bfa'), 'שפות תכנות', 'באיזו שפה Claude כתב בשבילך', D.langs, () => '');
+  if (D.clock) {
+    const max = Math.max(...D.clock, 1);
+    const [lbl, emo, txt] = peakHour >= 5 && peakHour < 11 ? ['ציפור בוקר', '🐦', 'הקפה עוד חם וכבר יש פרומפט.'] : peakHour < 17 && peakHour >= 11 ? ['שעות המשרד', '💼', 'עובדים כמו שצריך. מקצוענים.'] : peakHour >= 17 && peakHour < 22 ? ['אחרי העבודה', '🌆', 'העבודה האמיתית מתחילה כשכולם הולכים הביתה.'] : ['ינשוף לילה', '🦉', `כשכל הארץ ישנה, ${G('אתה', 'את', 'את/ה')} ו-Claude עדיין בונים.`];
+    const busiest = D.weekdays ? D.weekdays.indexOf(Math.max(...D.weekdays)) : 0;
+    add('night', `${shape('circle', 'width:180px;height:180px;top:70px;left:30px')}
+      <div class="kicker" ${st(.1)}>השעון שלך</div>
+      <div class="emoji" ${st(.2)}>${emo}</div>
+      <h1 ${st(.3)}>${lbl}</h1>
+      <p class="sub" ${st(.4)}>שעת השיא: <b>${String(peakHour).padStart(2, '0')}:00</b>. ${txt}</p>
+      <div ${st(.5)}><div class="clock">${D.clock.map((v, h) => `<i data-h="${Math.max(3, 100 * v / max)}%" class="${h === peakHour ? 'peak' : ''}"></i>`).join('')}</div>
+      <div class="clock-l"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div></div>
+      <p class="small" ${st(.6)}>היום הכי עמוס: יום ${DAYS[busiest]}${busiest === 0 ? '. ברור, תחילת שבוע.' : busiest >= 5 ? '?! מישהו לא נח בסופ״ש.' : '.'}</p>`,
+      { dur: 8000, card: () => ({ kicker: 'השעון שלי עם Claude', emoji: emo, big: lbl, bigSize: 230, title: `שעת השיא: ${String(peakHour).padStart(2, '0')}:00`, shape: 'circle' }) });
+  }
 
-if (D.clock) {
-  const max = Math.max(...D.clock, 1), [lbl, emo, txt] = clockLabel(peakHour);
-  const busiest = D.weekdays ? D.weekdays.indexOf(Math.max(...D.weekdays)) : 0;
-  add(g('#4338ca', '#110b3a'), `${blobs('#818cf8', '#f0abfc')}
-    <div class="kicker" ${st(.1)}>השעון שלך</div>
-    <div class="emoji" ${st(.2)}>${emo}</div>
-    <h1 ${st(.3)}>${lbl}</h1>
-    <p class="sub" ${st(.4)}>שעת השיא: <b>${String(peakHour).padStart(2, '0')}:00</b>. ${txt}</p>
-    <div ${st(.5)}><div class="clock">${D.clock.map((v, h) => `<i data-h="${Math.max(3, 100 * v / max)}%" class="${h === peakHour ? 'peak' : ''}"></i>`).join('')}</div>
-    <div class="clock-l"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div></div>
-    <p class="small" ${st(.6)}>היום הכי עמוס בשבוע: יום ${DAYS[busiest]}${busiest === 0 ? ' — ברור, תחילת שבוע.' : busiest >= 5 ? '?! מישהו לא נח בסוף שבוע.' : '.'}</p>`, { dur: 8000 });
-}
+  if (D.shabbat) {
+    const sh = D.shabbat;
+    add('cream', `${shape('flower', 'width:200px;height:200px;top:-40px;left:-40px')}
+      <div class="kicker" ${st(.1)}>בדיקת כשרות 🕯️🕯️</div>
+      <h1 ${st(.2)} style="--d:.2;font-size:96px">${sh.prompts ? 'שבת שלום?' : G('שומר שבת', 'שומרת שבת', 'שומר/ת שבת')}</h1>
+      ${sh.prompts ? `<div class="huge acc" ${st(.3)}><span data-count="${sh.prompts}">0</span></div>
+        <p class="sub" ${st(.4)}>פרומפטים בין שישי בערב למוצ״ש, ב-${sh.days} שבתות שונות.</p>
+        <p class="sub" ${st(.55)}><b>${sh.prompts > 300 ? `Claude לא שומר שבת, ומסתבר שגם ${G('אתה', 'את', 'את/ה')} לא. 😅` : 'רק קצת. בשביל משהו דחוף. אנחנו לא שופטים.'}</b></p>`
+      : `<p class="sub" ${st(.35)}>אפס פרומפטים בשבת. Claude נח, ${G('אתה נח', 'את נחה', 'את/ה נח/ה')}. כל הכבוד. 🙏</p>`}
+      <p class="small" ${st(.7)}>* שבת = שישי 17:00 עד שבת 19:00, בערך. אל תשלחו לנו רב.</p>`,
+      { dur: 8000, card: () => sh.prompts ? ({ kicker: 'בדיקת כשרות 🕯️🕯️', big: fmt(sh.prompts), title: 'פרומפטים בשבת', sub: `ב-${sh.days} שבתות. Claude לא שומר שבת.`, shape: 'flower' }) : ({ kicker: 'בדיקת כשרות 🕯️🕯️', big: '0', title: 'פרומפטים בשבת', sub: G('שומר שבת', 'שומרת שבת', 'שומר/ת שבת') + ' 🙏', shape: 'flower' }) });
+  }
 
-if (D.shabbat) {
-  const sh = D.shabbat;
-  add(g('#1e3a8a', '#0a1230'), `${blobs('#fde68a', '#93c5fd')}
-    <div class="kicker" ${st(.1)}>בדיקת כשרות 🕯️🕯️</div>
-    <h1 ${st(.2)}>${sh.prompts ? 'שבת שלום?' : 'שומר/ת שבת'}</h1>
-    ${sh.prompts ? `<div class="mid" ${st(.3)}><span data-count="${sh.prompts}">0</span></div>
-      <p class="sub" ${st(.4)}>פרומפטים בין שישי בערב למוצ״ש, ב-${sh.days} שבתות שונות.</p>
-      <p class="sub" ${st(.55)}>${sh.prompts > 300 ? 'Claude לא שומר שבת, ומסתבר שגם את/ה לא. 😅' : 'רק קצת. בשביל משהו דחוף. אנחנו לא שופטים.'}</p>`
-    : `<p class="sub" ${st(.35)}>אפס פרומפטים בשבת. Claude נח, את/ה נח/ה. כל הכבוד. 🙏</p>`}
-    <p class="small" ${st(.7)}>* שבת = שישי 17:00 עד שבת 19:00, בערך. אל תשלחו לנו רב.</p>`, { dur: 8000 });
-}
+  if (D.biggestDay) add('red', `${shape('burst', 'width:300px;height:300px;top:-90px;left:-90px')}
+    <div class="kicker" ${st(.1)}>היום הכי משוגע שלך</div>
+    <h1 ${st(.2)}>${heDate(D.biggestDay.date)}</h1>
+    <div class="huge" ${st(.3)}><span data-count="${D.biggestDay.prompts}">0</span></div>
+    <p class="sub" ${st(.4)}>פרומפטים ביום אחד${D.biggestDay.hours ? `, ב-${fmt1(D.biggestDay.hours)} שעות` : ''}. מה קרה שם?! דדליין? השראה? שניהם?</p>`, { dur: 7000 });
 
-if (D.biggestDay) add(g('#b91c1c', '#2b0606'), `${blobs('#fca5a5', '#fdba74')}
-  <div class="kicker" ${st(.1)}>היום הכי משוגע שלך</div>
-  <h1 ${st(.2)}>${heDate(D.biggestDay.date)}</h1>
-  <div class="mid" ${st(.3)}><span data-count="${D.biggestDay.prompts}">0</span></div>
-  <p class="sub" ${st(.4)}>פרומפטים ביום אחד${D.biggestDay.hours ? `, ב-${fmt1(D.biggestDay.hours)} שעות עבודה` : ''}. מה קרה שם?! דדליין? השראה? שניהם?</p>`, { dur: 7000 });
-
-if (D.receipts) {
   const items = [
     ['🙏', 'בבקשה', R.please], ['❤️', 'תודה', R.thanks], ['🏃', 'יאללה', R.yalla], ['🤝', 'אחי / גבר / בוס', R.achi],
     ['😂', 'חחח', R.haha], ['😤', '"עדיין לא עובד"', R.pushback], ['🤬', 'קללות', R.swears], ['😍', 'וואו / מושלם / אש', R.wow],
-    ['🫡', 'Claude אמר "צודק לגמרי"', R.absolutelyRight], ['✋', 'עצרת את Claude באמצע', R.interrupts],
+    ['🫡', 'Claude: "צודק לגמרי"', R.absolutelyRight], ['✋', 'עצרת את Claude באמצע', R.interrupts],
   ].filter(x => x[2] > 0);
-  if (items.length) add(g('#f5f0e6', '#e8dcc4'), `
-    <div class="kicker" style="color:#6b5b3e;--d:.1">🧾 הקבלות</div>
-    <h2 style="color:#1c1917;--d:.2">כל מה שאמרת. רשמנו.</h2>
-    <div style="--d:.4;background:#fff;color:#1c1917;border-radius:6px;padding:16px 18px;font-family:ui-monospace,Menlo,monospace;box-shadow:0 8px 30px #0002">
-      ${items.map(([e, n, v]) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #ccc;font-size:15px"><span>${e} ${n}</span><b>${fmt(v)}</b></div>`).join('')}
-      <div style="text-align:center;margin-top:10px;font-size:12px;opacity:.6">*** תודה שקניתם אצלנו ***</div>
-    </div>`, { dur: 10000, light: true });
+  if (items.length) add('lime', `
+    <div class="kicker" ${st(.1)}>🧾 הקבלות</div>
+    <h1 ${st(.2)}>כל מה ${G('שאמרת', 'שאמרת')}.<br>רשמנו.</h1>
+    <div class="receipt" ${st(.4)}>${items.map(([e, n, v]) => `<div><span>${e} ${n}</span><b>${fmt(v)}</b></div>`).join('')}
+      <p style="text-align:center;margin-top:10px;font-size:12px;opacity:.6">*** תודה שקניתם אצלנו ***</p></div>`,
+    { dur: 10000, card: () => ({ receipt: items }) });
+
+  add('lime', `${shape('flower', 'width:330px;height:330px;top:-90px;left:-110px')}
+    <div class="kicker" ${st(.1)}>האישיות שלך עם Claude</div>
+    <div class="emoji" ${st(.3)} style="--d:.3;font-size:96px">${persona.e}</div>
+    <h1 ${st(.5)} style="--d:.5;font-size:92px">${persona.t}</h1>
+    <p class="sub" ${st(.7)}>${persona.d}</p>
+    <div class="chips" ${st(.9)}>${persona.traits.map(t => `<span class="chip">${t}</span>`).join('')}</div>`,
+    { dur: 10000, card: () => ({ kicker: 'האישיות שלי עם Claude', emoji: persona.e, big: persona.t, bigSize: persona.t.length > 12 ? 150 : 200, sub: persona.traits.join('  ·  '), shape: 'flower' }) });
+
+  add('ink', `
+    <div class="kicker" ${st(.1)}>הסיכום שלך 🎉</div>
+    <img id="cardPreview" alt="כרטיס סיכום" ${st(.2)}>
+    <div class="swatches" ${st(.35)}>${SUMMARY_PALS.map((p, i) => `<button data-sw="${i}" style="background:${p[0]}" class="${i === palIdx ? 'sel' : ''}" aria-label="צבע ${i + 1}"></button>`).join('')}</div>
+    <button class="btn" data-save ${st(.45)}>שיתוף הסיכום 📤</button>
+    <button class="btn ghost" data-again ${st(.5)}>מההתחלה</button>
+    <p class="small" style="text-align:center;--d:.6">הכרטיסים לא כוללים פרומפטים או שמות פרויקטים. בטוח לשתף.</p>`, { dur: 0, share: true });
+
+  bars.innerHTML = S.map(() => '<i><b></b></i>').join('');
 }
 
-add(g('#D97757', '#5b1d0c'), `${blobs('#fde68a', '#f472b6')}
-  <div class="kicker" ${st(.1)}>האישיות שלך עם Claude</div>
-  <div class="emoji" ${st(.3)}>${persona.e}</div>
-  <h1 ${st(.5)}>${persona.t}</h1>
-  <p class="sub" ${st(.7)}>${persona.d}</p>`, { dur: 9000 });
-
-add(g('#18181b', '#000'), `
-  <div class="kicker" ${st(.1)}>זה הסיכום שלך 🎉</div>
-  <img id="cardPreview" alt="כרטיס סיכום" ${st(.2)}>
-  <div class="swatches" ${st(.35)}>${['#D97757', '#7c3aed', '#0f172a', '#db2777'].map((c, i) => `<button data-sw="${i}" style="background:${c}" class="${i ? '' : 'sel'}" aria-label="צבע ${i + 1}"></button>`).join('')}</div>
-  <button class="btn" data-save ${st(.45)}>שמירת הכרטיס 📲</button>
-  <button class="btn ghost" data-again ${st(.5)}>מההתחלה</button>
-  <p class="small" style="text-align:center;--d:.6">הכרטיס לא כולל פרומפטים או שמות פרויקטים, אז בטוח לשתף.</p>`, { dur: 0, share: true });
-
-// ---------- music (WebAudio, generated on the fly) ----------
+// ---------- music (WebAudio, generated live) ----------
 const Music = (() => {
-  let ctx, master, timer, step = 0, next = 0, level = 0, muted = new URLSearchParams(location.search).has('mute');
-  const BPM = 104, SPB = 60 / BPM / 2; // eighth notes
-  const CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am F C G
+  let ctx, master, step = 0, next = 0, level = 0, muted = Q.has('mute');
+  const SPB = 60 / 104 / 2;
+  const CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
   const hz = m => 440 * 2 ** ((m - 69) / 12);
   function tone(f, t, len, type, vol) {
     const o = ctx.createOscillator(), g = ctx.createGain();
@@ -323,9 +401,8 @@ const Music = (() => {
   function hat(t) { const b = ctx.createBuffer(1, 2205, 44100), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'highpass'; f.frequency.value = 7000; g.gain.value = .12; s.buffer = b; s.connect(f).connect(g).connect(master); s.start(t); }
   function tick() {
     while (next < ctx.currentTime + .12) {
-      const bar = Math.floor(step / 8) % 4, s = step % 8, c = CH[bar];
-      if (s === 0) c.forEach(n => tone(hz(n), next, SPB * 8, 'triangle', .05));
-      if (s === 0) tone(hz(c[0] - 24), next, SPB * 3, 'sine', .22);
+      const c = CH[Math.floor(step / 8) % 4], s = step % 8;
+      if (s === 0) { c.forEach(n => tone(hz(n), next, SPB * 8, 'triangle', .05)); tone(hz(c[0] - 24), next, SPB * 3, 'sine', .22); }
       if (level >= 1) tone(hz(c[s % 3] + 12 + (s > 3 ? 12 : 0)), next, SPB * .9, 'square', .025);
       if (level >= 2 && s % 4 === 0) kick(next);
       if (level >= 2 && s % 2 === 1) hat(next);
@@ -334,75 +411,123 @@ const Music = (() => {
     }
   }
   return {
-    start() {
-      if (ctx) return; ctx = new (window.AudioContext || window.webkitAudioContext)();
-      master = ctx.createGain(); master.gain.value = muted ? 0 : .7; master.connect(ctx.destination);
-      next = ctx.currentTime + .05; timer = setInterval(tick, 25);
-    },
+    start() { if (ctx) return; ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = muted ? 0 : .7; master.connect(ctx.destination); next = ctx.currentTime + .05; setInterval(tick, 25); },
     level(n) { level = n; },
     toggle() { muted = !muted; if (master) master.gain.value = muted ? 0 : .7; return muted; },
     get muted() { return muted; },
   };
 })();
 
-// ---------- share card ----------
-const PAL = [['#D97757', '#7a2412', '#fff'], ['#7c3aed', '#1e0b3f', '#fff'], ['#0f172a', '#000', '#fbbf24'], ['#db2777', '#4a0526', '#fff']];
-let palIdx = 0, cardURL = null;
-async function drawCard() {
-  await document.fonts.ready;
-  const [c1, c2, acc] = PAL[palIdx], W = 1080, H = 1920;
+// ---------- share cards (1080x1920, Instagram story size) ----------
+const W = 1080, H = 1920;
+const SUMMARY_PALS = [C.lime, C.orange, C.violet, C.ink, C.pink, C.cream];
+let palIdx = 0, previewURL = null;
+let grainTile;
+function grain() {
+  if (grainTile) return grainTile;
+  const c = document.createElement('canvas'); c.width = c.height = 200;
+  const x = c.getContext('2d'), im = x.createImageData(200, 200);
+  for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 30; }
+  x.putImageData(im, 0, 0); return (grainTile = c);
+}
+function canvasBase(bg) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const x = cv.getContext('2d'); const F = w => `${w} ${'%s'}px Rubik, Arial, sans-serif`;
-  const font = (w, s) => (x.font = F(w).replace('%s', s));
-  const gr = x.createLinearGradient(0, 0, W, H); gr.addColorStop(0, c1); gr.addColorStop(1, c2); x.fillStyle = gr; x.fillRect(0, 0, W, H);
-  x.globalAlpha = .18; x.fillStyle = '#fff'; x.beginPath(); x.arc(W - 80, 260, 340, 0, 7); x.fill(); x.beginPath(); x.arc(120, H - 220, 260, 0, 7); x.fill(); x.globalAlpha = 1;
-  x.direction = 'rtl'; x.textAlign = 'right'; x.fillStyle = '#fff';
-  font(700, 44); x.fillText('Claude Wrapped · בעברית', W - 90, 170);
-  font(900, 230); x.fillStyle = acc; x.fillText(String(D.year), W - 80, 420); x.fillStyle = '#fff';
-  x.textAlign = 'center'; font(400, 150); x.fillText(persona.e, W / 2, 700);
-  font(900, 96); x.fillText(persona.t, W / 2, 840);
-  font(400, 38); x.globalAlpha = .85; x.fillText('האישיות שלי עם Claude', W / 2, 910); x.globalAlpha = 1;
+  const x = cv.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, W, H); x.direction = 'rtl'; x.textBaseline = 'alphabetic';
+  return [cv, x];
+}
+const disp = (x, s) => (x.font = `700 ${s}px Karantina, Rubik, Impact, sans-serif`);
+const body = (x, w, s) => (x.font = `${w} ${s}px Rubik, Arial, sans-serif`);
+function fit(x, text, max, size, setFont) { let s = size; setFont(s); while (x.measureText(text).width > max && s > 40) setFont(s -= 6); return s; }
+function wrap(x, text, maxW) {
+  const out = []; let line = '';
+  for (const w of String(text).split(' ')) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+function drawShape(x, kind, cx, cy, r, color) {
+  x.save(); x.fillStyle = color; x.strokeStyle = color; x.beginPath();
+  if (kind === 'circle') x.arc(cx, cy, r, 0, 7);
+  else if (kind === 'ring') { x.lineWidth = r * .22; x.arc(cx, cy, r * .88, 0, 7); x.stroke(); x.restore(); return; }
+  else if (kind === 'pill') { x.translate(cx, cy); x.rotate(-.35); x.roundRect(-r * 1.4, -r * .45, r * 2.8, r * .9, r * .45); }
+  else { const pts = kind === 'burst' ? 10 : 16, inner = kind === 'burst' ? .45 : .72; for (let i = 0; i < pts; i++) { const a = i / pts * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? r * inner : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); }
+  x.fill(); x.restore();
+}
+function finish(x, ink) {
+  x.fillStyle = x.createPattern(grain(), 'repeat'); x.globalCompositeOperation = 'overlay'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
+  x.fillStyle = ink; x.textAlign = 'right'; body(x, 800, 38); x.fillText(`Claude Wrapped בעברית · ${D.year}`, W - 80, 130);
+  x.textAlign = 'center'; body(x, 600, 30); x.globalAlpha = .75; x.fillText(`רוצים גם? ${REPO}`, W / 2, H - 80); x.globalAlpha = 1;
+}
+async function storyCard(s) {
+  await document.fonts.ready;
+  const [bg, ink, acc] = s.pal, c = s.card(), [cv, x] = canvasBase(bg);
+  if (c.receipt) {
+    drawShape(x, 'burst', 170, 1700, 300, acc);
+    x.fillStyle = ink; x.textAlign = 'right'; disp(x, 230); x.fillText('הקבלות שלי', W - 80, 470);
+    x.save(); x.translate(W / 2, 1150); x.rotate(-.025); x.fillStyle = '#fff'; x.shadowColor = '#0003'; x.shadowBlur = 40; x.fillRect(-400, -560, 800, 1120); x.restore();
+    x.fillStyle = '#1c1917'; x.font = '500 40px ui-monospace, Menlo, monospace';
+    c.receipt.slice(0, 10).forEach(([e, n, v], i) => { const y = 690 + i * 100; x.textAlign = 'right'; x.fillText(`${e} ${n}`, W / 2 + 340, y); x.textAlign = 'left'; x.font = '800 44px ui-monospace, Menlo, monospace'; x.fillText(fmt(v), W / 2 - 340, y); x.font = '500 40px ui-monospace, Menlo, monospace'; });
+    finish(x, ink); return cv;
+  }
+  drawShape(x, c.shape || 'circle', 230, 480, 400, acc);
+  if (c.emoji) { x.textAlign = 'center'; body(x, 400, 260); x.fillStyle = ink; x.fillText(c.emoji, 230, 570); }
+  x.fillStyle = ink; x.textAlign = 'right';
+  body(x, 800, 54); x.fillText(c.kicker, W - 80, 960);
+  const bs = fit(x, c.big, W - 160, c.bigSize ? c.bigSize * 1.3 : 560, s2 => disp(x, s2));
+  x.fillText(c.big, W - 80, 990 + bs * .78);
+  let y = 990 + bs * .78 + 100;
+  body(x, 800, 60); for (const l of wrap(x, c.title || '', W - 160)) { x.fillText(l, W - 80, y); y += 76; }
+  if (c.sub) { body(x, 400, 46); y += 10; for (const l of wrap(x, c.sub, W - 160)) { x.fillText(l, W - 80, y); y += 60; } }
+  finish(x, ink); return cv;
+}
+async function summaryCard() {
+  await document.fonts.ready;
+  const [bg, ink, acc] = SUMMARY_PALS[palIdx], [cv, x] = canvasBase(bg);
+  drawShape(x, 'flower', W / 2, 560, 300, acc);
+  x.textAlign = 'center'; body(x, 400, 250); x.fillText(persona.e, W / 2, 650);
+  x.fillStyle = ink; fit(x, persona.t, W - 140, 190, s2 => disp(x, s2)); x.fillText(persona.t, W / 2, 1030);
+  body(x, 600, 36); x.fillText(persona.traits.join('  ·  '), W / 2, 1100);
   const stats = [
-    ['שעות עם Claude', fmt(D.hours || 0)], ['ימים פעילים', fmt(D.daysActive || 0)],
+    ['שעות עם Claude', fmt(D.hours || 0)], [TOP ? 'טופ' : 'ימים פעילים', TOP ? `${TOP}%` : fmt(D.daysActive || 0)],
     ['פרומפטים', fmt(D.prompts || 0)], ['מודל מוביל', D.models?.[0]?.name || '—'],
-    ['שעת שיא', `${String(peakHour).padStart(2, '0')}:00`], ['רצף הכי ארוך', `${D.longestStreak || 0} ימים`],
+    ['ימים פעילים', fmt(D.daysActive || 0)], ['פרומפטים בשבת', fmt(D.shabbat?.prompts || 0)],
   ];
+  if (!TOP) stats[4] = ['רצף שיא', `${D.longestStreak || 0} ימים`];
   stats.forEach(([k, v], i) => {
-    const col = i % 2, row = Math.floor(i / 2), bx = col ? 90 : W / 2 + 15, by = 1010 + row * 250, bw = W / 2 - 105;
-    x.fillStyle = 'rgba(255,255,255,.14)'; x.beginPath(); x.roundRect(bx, by, bw, 220, 36); x.fill();
-    x.fillStyle = '#fff'; x.textAlign = 'right'; font(400, 36); x.globalAlpha = .8; x.fillText(k, bx + bw - 40, by + 70); x.globalAlpha = 1;
-    font(900, v.length > 9 ? 62 : 84); x.fillStyle = acc === '#fff' ? '#fff' : acc; x.fillText(v, bx + bw - 40, by + 175); x.fillStyle = '#fff';
+    const col = i % 2, row = Math.floor(i / 2), bw = (W - 200) / 2, bx = col ? 80 : 120 + bw, by = 1180 + row * 205;
+    x.strokeStyle = ink; x.lineWidth = 5; x.beginPath(); x.roundRect(bx, by, bw, 180, 34); x.stroke();
+    x.fillStyle = ink; x.textAlign = 'right'; body(x, 600, 32); x.fillText(k, bx + bw - 34, by + 56);
+    fit(x, v, bw - 68, 112, s2 => disp(x, s2)); x.fillText(v, bx + bw - 34, by + 152);
   });
-  x.textAlign = 'center'; font(400, 30); x.globalAlpha = .7; x.fillText('פרויקט מעריצים לא רשמי · לא קשור ל-Anthropic', W / 2, H - 70); x.globalAlpha = 1;
-  return new Promise(r => cv.toBlob(b => { if (cardURL) URL.revokeObjectURL(cardURL); cardURL = URL.createObjectURL(b); r(b); }, 'image/png'));
+  finish(x, ink); return cv;
 }
-async function refreshCard() { await drawCard(); const img = $('#cardPreview'); if (img) img.src = cardURL; }
-async function saveCard() {
-  const blob = await drawCard(), file = new File([blob], `claude-wrapped-${D.year}.png`, { type: 'image/png' });
-  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Claude Wrapped בעברית' }); return; } catch {} }
-  const a = document.createElement('a'); a.href = cardURL; a.download = file.name; a.click();
+const toBlob = cv => new Promise(r => cv.toBlob(r, 'image/png'));
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2400); }
+async function shareCanvas(cv, name) {
+  const blob = await toBlob(cv), file = new File([blob], name, { type: 'image/png' });
+  const text = `השנה שלי עם Claude: ${fmt(D.hours || 0)} שעות, ${persona.t} ${persona.e}${TOP ? `, טופ ${TOP}%` : ''}. רוצים לראות את שלכם? https://${REPO}`;
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  try { await navigator.clipboard.writeText(text); toast('התמונה נשמרה, והטקסט הועתק 📋'); } catch { toast('התמונה נשמרה 📲'); }
 }
+async function refreshPreview() { const cv = await summaryCard(); const b = await toBlob(cv); if (previewURL) URL.revokeObjectURL(previewURL); previewURL = URL.createObjectURL(b); const img = $('#cardPreview'); if (img) img.src = previewURL; }
 
 // ---------- player ----------
-let cur = -1, t0 = 0, elapsed = 0, paused = false, raf;
-const bars = $('#bars'), stage = $('#stage');
-bars.innerHTML = S.map(() => '<i><b></b></i>').join('');
-const app = $('#app');
+let cur = -1, t0 = 0, elapsed = 0, paused = false;
+const bars = $('#bars'), stage = $('#stage'), app = $('#app');
 
 function animateSlide(el) {
   el.querySelectorAll('[data-count]').forEach(n => {
-    const to = +n.dataset.count, start = performance.now(), dur = 1600;
-    const f = now => { const p = Math.min(1, (now - start) / dur); n.textContent = fmt(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(f); };
-    setTimeout(() => requestAnimationFrame(f), 300);
+    const to = +n.dataset.count, start = performance.now() + 300;
+    const f = now => { const p = Math.max(0, Math.min(1, (now - start) / 1500)); n.textContent = fmt(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
   });
   el.querySelectorAll('[data-type]').forEach(n => {
     const txt = n.dataset.type; let i = 0;
-    const iv = setInterval(() => { n.textContent = txt.slice(0, ++i); if (i >= txt.length || !document.body.contains(n)) clearInterval(iv); }, 38);
+    const iv = setInterval(() => { n.textContent = txt.slice(0, ++i); if (i >= txt.length || !n.isConnected) clearInterval(iv); }, 38);
   });
   el.querySelectorAll('[data-drum]').forEach(n => {
     const names = n.dataset.names.split('|'), fin = n.dataset.drum; let k = 0;
     const iv = setInterval(() => { n.textContent = names[k++ % names.length]; }, 90);
-    setTimeout(() => { clearInterval(iv); n.textContent = fin; n.animate([{ transform: 'scale(1.6)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1.4)' }); }, 2300);
+    setTimeout(() => { clearInterval(iv); n.textContent = fin; n.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1.4)' }); }, 2300);
   });
   setTimeout(() => el.querySelectorAll('.clock i').forEach((b, i) => setTimeout(() => (b.style.height = b.dataset.h), i * 30)), 600);
 }
@@ -410,16 +535,15 @@ function animateSlide(el) {
 function show(i) {
   if (i < 0 || i >= S.length) return;
   cur = i; elapsed = 0; t0 = performance.now();
-  const s = S[i];
-  app.style.background = s.bg;
+  const s = S[i], [bg, ink, acc] = s.pal;
+  app.style.setProperty('--bg', bg); app.style.setProperty('--ink', ink); app.style.setProperty('--acc', acc);
   stage.innerHTML = `<div class="slide">${s.html}</div>`;
   const el = stage.firstChild;
   requestAnimationFrame(() => el.classList.add('on'));
   [...bars.children].forEach((b, j) => (b.firstChild.style.width = j < i ? '100%' : '0'));
-  bars.style.filter = $('#ctrl').style.filter = s.light ? 'invert(1)' : '';
   Music.level(Math.min(3, Math.floor(i / 3)));
   animateSlide(el);
-  if (s.share) refreshCard();
+  if (s.share) refreshPreview();
 }
 
 function loop(now) {
@@ -430,36 +554,34 @@ function loop(now) {
     bars.children[cur].firstChild.style.width = p * 100 + '%';
     if (p >= 1) show(cur + 1);
   }
-  t0 = now; raf = requestAnimationFrame(loop);
+  t0 = now; requestAnimationFrame(loop);
 }
 
 let downAt = 0, holdTimer;
-app.addEventListener('pointerdown', e => {
-  if (e.target.closest('button')) return;
-  downAt = performance.now(); holdTimer = setTimeout(() => (paused = true), 220);
-});
+app.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; downAt = performance.now(); holdTimer = setTimeout(() => (paused = true), 220); });
 app.addEventListener('pointerup', e => {
   clearTimeout(holdTimer);
   if (e.target.closest('button')) return;
-  const held = performance.now() - downAt > 220; if (held) { paused = false; return; }
-  if (S[cur].cover) { Music.start(); }
+  if (performance.now() - downAt > 220) { paused = false; return; }
+  if (S[cur].cover) Music.start();
   const r = app.getBoundingClientRect();
   if (e.clientX > r.right - r.width * .3) show(cur - 1); else if (!S[cur].share) show(cur + 1);
 });
-app.addEventListener('click', e => {
+app.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'mute') { b.textContent = Music.toggle() ? '🔇' : '🔊'; return; }
   if (b.id === 'pause') { paused = !paused; b.textContent = paused ? '▶' : '⏸'; return; }
+  if (b.dataset.g) { GENDER = b.dataset.g; localStorage.setItem('cw-g', GENDER); buildSlides(); show(0); return; }
   if (b.dataset.start !== undefined) { Music.start(); show(cur + 1); return; }
   if (b.dataset.quiz) {
     const ok = +b.dataset.quiz === D.hours;
-    document.querySelectorAll('[data-quiz]').forEach(q => { q.disabled = true; if (+q.dataset.quiz === D.hours) q.classList.add('right'); });
-    if (!ok) b.classList.add('wrong');
-    $('[data-quiz-msg]').textContent = ok ? 'בול! 🎯 את/ה מכיר/ה את עצמך.' : 'קרוב... אבל לא. 😅';
+    document.querySelectorAll('[data-quiz]').forEach(q => { q.disabled = true; q.classList.add(+q.dataset.quiz === D.hours ? 'right' : 'wrong'); });
+    $('[data-quiz-msg]').innerHTML = ok ? `<b>בול! 🎯 ${G('אתה מכיר', 'את מכירה', 'את/ה מכיר/ה')} את עצמך.</b>` : '<b>קרוב... אבל לא. 😅</b>';
     setTimeout(() => show(cur + 1), 1800); return;
   }
-  if (b.dataset.sw) { palIdx = +b.dataset.sw; document.querySelectorAll('[data-sw]').forEach(x => x.classList.toggle('sel', x === b)); refreshCard(); return; }
-  if (b.dataset.save !== undefined) { saveCard(); return; }
+  if (b.dataset.share !== undefined) { paused = true; b.textContent = 'רגע...'; await shareCanvas(await storyCard(S[cur]), `claude-wrapped-${D.year}-${cur}.png`); b.textContent = 'שיתוף 📤'; paused = false; return; }
+  if (b.dataset.sw) { palIdx = +b.dataset.sw; document.querySelectorAll('[data-sw]').forEach(x => x.classList.toggle('sel', x === b)); refreshPreview(); return; }
+  if (b.dataset.save !== undefined) { shareCanvas(await summaryCard(), `claude-wrapped-${D.year}.png`); return; }
   if (b.dataset.again !== undefined) { show(0); return; }
 });
 addEventListener('keydown', e => {
@@ -469,7 +591,9 @@ addEventListener('keydown', e => {
   else if (e.key === 'm') $('#mute').click();
 });
 $('#mute').textContent = Music.muted ? '🔇' : '🔊';
-show(0); raf = requestAnimationFrame(loop);
+buildSlides(); show(0); requestAnimationFrame(loop);
+// for screenshots / tests
+window.__cw = { S: () => S, show, storyCard, summaryCard, setGender: g => { GENDER = g; buildSlides(); } };
 </script>
 </body>
 </html>
