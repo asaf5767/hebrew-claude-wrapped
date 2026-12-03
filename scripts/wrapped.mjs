@@ -67,8 +67,14 @@ function prettyModel(id) {
   return id;
 }
 
-// Friday 17:00 to Saturday 19:00 local time — a rough, generous "Shabbat" window.
-const isShabbat = d => (d.getDay() === 5 && d.getHours() >= 17) || (d.getDay() === 6 && d.getHours() < 19);
+// Words too common to be "your word of the year".
+const STOP = new Set(`את של על עם זה זאת הזה הזאת האלה אלה לא כן אני אתה הוא היא אנחנו הם הן מה איך למה גם רק כל יש אין אם או אבל כי
+שלי שלך שלו שלה שלנו לי לך לו לה לנו אותו אותה אותם עוד כמו יותר פה שם אז היה להיות צריך צריכה רוצה אפשר איזה איפה מתי היום עכשיו
+אחרי לפני משהו דבר כלום בתוך ממש בדיוק עדיין שזה זהו תעשה תעשי תן תני בוא בואו שאני שאתה אותי אותך כאן הנה ככה וגם שיהיה יהיה
+the and for that this with you are can not but have from what how all use make its it's was will just also should would could like
+want need into there then them they your our about when which some more any only one get let see now don't i'm can't here what's
+please thanks yes sure okay com www http https`.split(/\s+/));
+const EMOJI = /\p{Extended_Pictographic}/gu;
 
 // ---------- aggregate ----------
 const A = {
@@ -76,7 +82,8 @@ const A = {
   hebrew: 0, english: 0, mixed: 0,
   models: {}, tools: {}, skills: {}, projects: {}, genres: {}, langs: {},
   hours: Array(24).fill(0), weekdays: Array(7).fill(0), days: {},
-  shabbatPrompts: 0, shabbatDays: new Set(),
+  months: Array(12).fill(0), words: {}, repeats: {}, questions: 0, emojis: 0, images: 0,
+  latest: null, longestSession: null, files: new Set(),
   receipts: { please: 0, thanks: 0, sorry: 0, yalla: 0, achi: 0, haha: 0, swears: 0, pushback: 0, wow: 0, absolutelyRight: 0, interrupts: 0 },
   gitCommits: 0, linesWritten: 0, subagents: 0, webSearches: 0,
   firstPrompt: null, longestPrompt: 0,
@@ -109,7 +116,17 @@ function scorePrompt(p, d) {
   A.weekdays[d.getDay()]++;
   const dk = dayKey(d);
   (A.days[dk] ||= { prompts: 0, minutes: 0 }).prompts++;
-  if (isShabbat(d)) { A.shabbatPrompts++; A.shabbatDays.add(dk); }
+  A.months[d.getMonth()]++;
+  if (p.includes('?')) A.questions++;
+  A.emojis += (p.match(EMOJI) || []).length;
+  // latest-night prompt: 00:00-05:59 counts as "late", later beats earlier
+  const mins = d.getHours() * 60 + d.getMinutes(), score = d.getHours() < 6 ? 2000 + mins : mins;
+  if (!A.latest || score > A.latest.score) A.latest = { score, time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, date: dk, late: d.getHours() < 6 };
+  // word of the year: skip long pastes (code, logs)
+  if (w <= 150) for (const t of low.match(/[\p{L}][\p{L}'׳"-]{2,}/gu) || []) if (!STOP.has(t) && !/^https?/.test(t)) inc(A.words, t);
+  // the prompt you keep sending ("תמשיך", "yes", "go on")
+  const norm = low.replace(/[.!,]+$/g, '').trim();
+  if (w <= 4 && norm.length <= 30 && !norm.startsWith('/')) inc(A.repeats, norm);
 }
 
 function humanText(content) {
@@ -168,6 +185,7 @@ async function scanFile(file) {
           if (name === 'WebSearch') A.webSearches++;
           if (name === 'Bash' && /\bgit\b[^\n]*\bcommit\b/.test(inp.command || '')) A.gitCommits++;
           const fp = inp.file_path || inp.notebook_path;
+          if (typeof fp === 'string' && name !== 'Read' && A.files.size < 200000) A.files.add(fp);
           if (typeof fp === 'string') {
             const ext = path.basename(fp).toLowerCase().split('.').pop();
             if (LANGS[ext]) inc(A.langs, LANGS[ext], name === 'Read' ? 1 : 3);
@@ -181,6 +199,7 @@ async function scanFile(file) {
 
     // user
     if (isSub || o.isMeta || o.isCompactSummary) continue;
+    if (Array.isArray(o.message?.content)) A.images += o.message.content.filter(b => b?.type === 'image').length;
     const raw = humanText(o.message?.content);
     if (raw == null) { if (line.includes('[Request interrupted by user')) A.receipts.interrupts++; continue; }
     let t = raw.trim();
@@ -200,6 +219,7 @@ async function scanFile(file) {
   const p = projectName(S.cwd, '?');
   const P = (A.projects[p] ||= { minutes: 0, sessions: 0 });
   P.minutes += S.active / 60000; P.sessions++;
+  if (!A.longestSession || S.active > A.longestSession.ms) A.longestSession = { ms: S.active, date: dayKey(new Date(S.start)) };
 }
 
 function walk(dir, out = []) {
@@ -253,7 +273,12 @@ async function build() {
     skills: top(A.skills, 5), tools: top(A.tools, 6), genres: top(A.genres, 5), langs: top(A.langs, 5),
     clock: A.hours, weekdays: A.weekdays,
     biggestDay: big && { date: big, prompts: A.days[big].prompts, hours: Math.round(A.days[big].minutes / 6) / 10 },
-    shabbat: { prompts: A.shabbatPrompts, days: A.shabbatDays.size },
+    months: A.months,
+    latest: A.latest && { time: A.latest.time, date: A.latest.date, late: A.latest.late },
+    longestSession: A.longestSession && { hours: Math.round(A.longestSession.ms / 360000) / 10, date: A.longestSession.date },
+    topWords: top(A.words, 8),
+    repeats: top(A.repeats, 3).filter(r => r.count >= 3),
+    questions: A.questions, emojis: A.emojis, images: A.images, filesTouched: A.files.size,
     receipts: A.receipts,
     firstPrompt: A.firstPrompt,
     gitCommits: A.gitCommits, linesWritten: A.linesWritten, subagents: A.subagents, webSearches: A.webSearches,
