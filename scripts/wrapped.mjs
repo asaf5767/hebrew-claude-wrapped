@@ -2,7 +2,7 @@
 // Claude Wrapped בעברית — סורק את היסטוריית Claude Code המקומית ובונה דף סיפור בעברית.
 // קורא בלבד. שום דבר לא נשלח לשום מקום.
 //
-// שימוש: node scripts/wrapped.mjs [--year 2026] [--name אסף] [--gender m|f] [--out <folder>] [--no-open] [--demo]
+// שימוש: node scripts/wrapped.mjs [--year 2026] [--name אסף] [--gender m|f] [--music file.mp3] [--no-music] [--out <folder>] [--no-open] [--demo]
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -294,7 +294,14 @@ function openFile(p) {
 const data = flag('demo') ? null : await build();
 const tpl = fs.readFileSync(path.join(ROOT, 'assets', 'template.html'), 'utf8');
 const json = JSON.stringify(data).replace(/</g, '\\u003c');
-const html = tpl.replace('/*__DATA__*/null', json);
+// Music: assets/music.mp3 (CC0), or your own with --music <file.mp3>, or none with --no-music
+const musicFile = flag('no-music') ? null : path.resolve(opt('music', path.join(ROOT, 'assets', 'music.mp3')));
+let musicSrc = "''";
+if (musicFile) {
+  try { musicSrc = JSON.stringify('data:audio/mpeg;base64,' + fs.readFileSync(musicFile).toString('base64')); }
+  catch { log(`⚠️ לא מצאתי קובץ מוזיקה: ${musicFile}`); }
+}
+const html = tpl.replace('/*__DATA__*/null', () => json).replace("/*__MUSIC_SRC__*/''", () => musicSrc);
 fs.mkdirSync(OUT, { recursive: true });
 const tag = flag('demo') ? 'demo' : YEAR;
 const htmlPath = path.join(OUT, `claude-wrapped-he-${tag}.html`);

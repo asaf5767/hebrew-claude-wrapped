@@ -476,36 +476,36 @@ function buildSlides() {
   bars.innerHTML = S.map(() => '<i><b></b></i>').join('');
 }
 
-// ---------- music (WebAudio, generated live) ----------
+// ---------- music: a real CC0 track, with a filter that "opens up" as the story builds ----------
+const MUSIC_SRC = /*__MUSIC_SRC__*/'';
 const Music = (() => {
-  let ctx, master, step = 0, next = 0, level = 0, muted = Q.has('mute');
-  const SPB = 60 / 104 / 2;
-  const CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
-  const hz = m => 440 * 2 ** ((m - 69) / 12);
-  function tone(f, t, len, type, vol) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type; o.frequency.value = f;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + len);
-    o.connect(g).connect(master); o.start(t); o.stop(t + len + .05);
-  }
-  function kick(t) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + .15); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(master); o.start(t); o.stop(t + .25); }
-  function hat(t) { const b = ctx.createBuffer(1, 2205, 44100), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'highpass'; f.frequency.value = 7000; g.gain.value = .12; s.buffer = b; s.connect(f).connect(g).connect(master); s.start(t); }
-  function tick() {
-    while (next < ctx.currentTime + .12) {
-      const c = CH[Math.floor(step / 8) % 4], s = step % 8;
-      if (s === 0) { c.forEach(n => tone(hz(n), next, SPB * 8, 'triangle', .05)); tone(hz(c[0] - 24), next, SPB * 3, 'sine', .22); }
-      if (level >= 1) tone(hz(c[s % 3] + 12 + (s > 3 ? 12 : 0)), next, SPB * .9, 'square', .025);
-      if (level >= 2 && s % 4 === 0) kick(next);
-      if (level >= 2 && s % 2 === 1) hat(next);
-      if (level >= 3 && s === 6) tone(hz(c[2] + 24), next, SPB * 2, 'sawtooth', .02);
-      next += SPB; step++;
-    }
+  let ctx, audio, filter, gain, muted = Q.has('mute'), target = 900;
+  const VOL = .8;
+  function apply() {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    filter.frequency.cancelScheduledValues(t); filter.frequency.setTargetAtTime(target, t, .6);
+    gain.gain.cancelScheduledValues(t); gain.gain.setTargetAtTime(muted ? 0 : VOL, t, .15);
   }
   return {
-    start() { if (ctx) return; ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = muted ? 0 : .7; master.connect(ctx.destination); next = ctx.currentTime + .05; setInterval(tick, 25); },
-    level(n) { level = n; },
-    toggle() { muted = !muted; if (master) master.gain.value = muted ? 0 : .7; return muted; },
+    start() {
+      if (ctx || !MUSIC_SRC) return;
+      audio = new Audio(MUSIC_SRC); audio.loop = true;
+      try {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = ctx.createMediaElementSource(audio);
+        filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = target; filter.Q.value = .7;
+        gain = ctx.createGain(); gain.gain.value = 0;
+        src.connect(filter).connect(gain).connect(ctx.destination);
+        apply();
+      } catch { ctx = null; audio.volume = muted ? 0 : VOL; }
+      audio.play().catch(() => {});
+    },
+    // level 0..3 → filter opens from muffled to full sound
+    level(n) { target = [900, 2500, 7000, 20000][Math.max(0, Math.min(3, n))]; apply(); },
+    toggle() { muted = !muted; if (ctx) apply(); else if (audio) audio.volume = muted ? 0 : VOL; return muted; },
     get muted() { return muted; },
+    get state() { return { playing: !!audio && !audio.paused, t: audio?.currentTime, dur: audio?.duration, freq: filter?.frequency.value }; },
   };
 })();
 
@@ -680,7 +680,7 @@ function show(i) {
   const el = stage.firstChild;
   requestAnimationFrame(() => el.classList.add('on'));
   [...bars.children].forEach((b, j) => (b.firstChild.style.width = j < i ? '100%' : '0'));
-  Music.level(Math.min(3, Math.floor(i / 4)));
+  Music.level(S[i].share || i >= S.length - 2 ? 3 : Math.min(2, Math.floor(i / 6)));
   animateSlide(el);
   if (s.share) refreshPreview();
 }

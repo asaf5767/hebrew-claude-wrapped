@@ -13,7 +13,7 @@
 
 ## מה יש בפנים
 
-27 שקפים במסך מלא, עם מוזיקה שנוצרת בדפדפן ונהיית עשירה יותר ככל שמתקדמים:
+27 שקפים במסך מלא, עם מוזיקה שמחה שנפתחת ומתעצמת ככל שמתקדמים, עד השיא בחשיפת האישיות:
 
 | | שקף | מה רואים |
 |---|---|---|
@@ -73,7 +73,7 @@ git clone https://github.com/asaf5767/hebrew-claude-wrapped ~/.claude/skills/cla
 node ~/.claude/skills/claude-wrapped-he/scripts/wrapped.mjs --name דנה
 ```
 
-אפשרויות: `--year 2025`, `--name <שם>`, `--gender m|f` (לשון זכר/נקבה; אפשר גם לבחור בדף עצמו), `--out <תיקייה>`, `--no-open`, `--demo` (דף הדגמה עם נתונים מומצאים).
+אפשרויות: `--year 2025`, `--name <שם>`, `--gender m|f` (לשון זכר/נקבה; אפשר גם לבחור בדף עצמו), `--out <תיקייה>`, `--no-open`, `--demo` (דף הדגמה עם נתונים מומצאים), `--music <file.mp3>` (מוזיקה משלכם), `--no-music`.
 
 הדף נשמר ב-`~/claude-wrapped/claude-wrapped-he-<year>.html`.
 
@@ -90,6 +90,10 @@ Claude Code מוחק סשנים ישנים מ-30 יום כברירת מחדל. �
 ```json
 { "cleanupPeriodDays": 400 }
 ```
+
+## מוזיקה
+
+"Shine Blitz" מאת Chris Murphy (zesona), ברישיון [CC0](https://creativecommons.org/publicdomain/zero/1.0/), מתוך [OpenGameArt](https://opengameart.org/content/shine-blitz). תודה!
 
 ## רישיון
 
