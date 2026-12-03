@@ -2,12 +2,15 @@
 // Claude Wrapped בעברית — סורק את היסטוריית Claude Code המקומית ובונה דף סיפור בעברית.
 // קורא בלבד. שום דבר לא נשלח לשום מקום.
 //
-// שימוש: node scripts/wrapped.mjs [--year 2026] [--name אסף] [--gender m|f] [--music file.mp3] [--no-music] [--out <folder>] [--no-open] [--demo]
+// מקורות: היסטוריית Claude Code במחשב (ברירת מחדל), סשנים בענן (--cloud), ייצוא צ'אטים מ-claude.ai (--chat).
+// שימוש: node scripts/wrapped.mjs [--cloud sessions.jsonl] [--chat export.zip] [--local] [--tz Asia/Jerusalem]
+//        [--year 2026] [--name אסף] [--gender m|f] [--music file.mp3] [--no-music] [--out <folder>] [--no-open] [--demo]
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
+import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -24,6 +27,12 @@ const GENDER = ['m', 'f'].includes(opt('gender', '')) ? opt('gender') : '';
 const OUT = path.resolve(opt('out', path.join(os.homedir(), 'claude-wrapped')));
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 const log = (...a) => process.stderr.write(a.join(' ') + '\n');
+const CLOUD = opt('cloud', '');
+const CHAT = opt('chat', '');
+// Cloud machines run on UTC. Without --tz, a UTC machine is assumed to be in Israel (this is the Hebrew edition).
+const sysTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const TZ = opt('tz', '') || (/^(UTC|Etc\/UTC|Etc\/GMT)$/.test(sysTz) ? 'Asia/Jerusalem' : '');
+if (TZ) process.env.TZ = TZ;
 
 // ---------- helpers ----------
 const GAP_CAP_MS = 10 * 60 * 1000; // הפסקה של יותר מ-10 דקות לא נספרת כזמן פעיל
@@ -87,7 +96,15 @@ const A = {
   receipts: { please: 0, thanks: 0, sorry: 0, yalla: 0, achi: 0, haha: 0, swears: 0, pushback: 0, wow: 0, absolutelyRight: 0, interrupts: 0 },
   gitCommits: 0, linesWritten: 0, subagents: 0, webSearches: 0,
   firstPrompt: null, longestPrompt: 0,
+  // cloud sessions (activity measured in sessions, not prompts)
+  sHours: Array(24).fill(0), sWeekdays: Array(7).fill(0), sMonths: Array(12).fill(0), sLatest: null, titleWords: {},
+  devices: {}, efforts: {}, costUsd: 0, outTokens: 0, cloudSessions: 0, chats: 0,
 };
+const seenSess = new Set();
+const day = dk => (A.days[dk] ||= { prompts: 0, sessions: 0, minutes: 0 });
+const markMinutes = (from, to) => { for (let m = Math.floor(from / 60000); m <= Math.floor(to / 60000); m++) minutes.add(m); };
+const lateScore = d => { const mins = d.getHours() * 60 + d.getMinutes(); return d.getHours() < 6 ? 2000 + mins : mins; };
+const lateRec = d => ({ score: lateScore(d), time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, date: dayKey(d), late: d.getHours() < 6 });
 const minutes = new Set(); // wall-clock minutes with activity (parallel sessions counted once)
 const seenMsg = new Set();
 
@@ -115,13 +132,12 @@ function scorePrompt(p, d) {
   A.hours[d.getHours()]++;
   A.weekdays[d.getDay()]++;
   const dk = dayKey(d);
-  (A.days[dk] ||= { prompts: 0, minutes: 0 }).prompts++;
+  day(dk).prompts++;
   A.months[d.getMonth()]++;
   if (p.includes('?')) A.questions++;
   A.emojis += (p.match(EMOJI) || []).length;
   // latest-night prompt: 00:00-05:59 counts as "late", later beats earlier
-  const mins = d.getHours() * 60 + d.getMinutes(), score = d.getHours() < 6 ? 2000 + mins : mins;
-  if (!A.latest || score > A.latest.score) A.latest = { score, time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, date: dk, late: d.getHours() < 6 };
+  if (!A.latest || lateScore(d) > A.latest.score) A.latest = lateRec(d);
   // word of the year: skip long pastes (code, logs)
   if (w <= 150) for (const t of low.match(/[\p{L}][\p{L}'׳"-]{2,}/gu) || []) if (!STOP.has(t) && !/^https?/.test(t)) inc(A.words, t);
   // the prompt you keep sending ("תמשיך", "yes", "go on")
@@ -163,7 +179,7 @@ async function scanFile(file) {
       S.active += add;
       if (!isSub) {
         for (let m = Math.floor((ts - add) / 60000); m <= Math.floor(ts / 60000); m++) minutes.add(m);
-        (A.days[dayKey(d)] ||= { prompts: 0, minutes: 0 }).minutes += add / 60000;
+        day(dayKey(d)).minutes += add / 60000;
       }
     }
     if (ts > S.last) S.last = ts;
@@ -222,6 +238,141 @@ async function scanFile(file) {
   if (!A.longestSession || S.active > A.longestSession.ms) A.longestSession = { ms: S.active, date: dayKey(new Date(S.start)) };
 }
 
+// ---------- cloud sessions (Claude Code on the web / phone / desktop) ----------
+// Input: what list_sessions / get_session return, saved as JSON or JSONL (raw tool output is fine).
+const CLOUD_CAP_MS = 5 * 3600 * 1000; // a session left open for days counts at most 5 hours
+const DEVICES = { android: 'אנדרואיד 📱', ios: 'אייפון 📱', iphone: 'אייפון 📱', web_claude_ai: 'דפדפן 💻', web: 'דפדפן 💻', desktop_app: 'אפליקציית דסקטופ 🖥️', desktop: 'אפליקציית דסקטופ 🖥️', cli: 'טרמינל ⌨️', slack: 'Slack 💬', github: 'GitHub 🐙', api: 'API 🔌', scheduled: 'משימה מתוזמנת ⏰', trigger: 'משימה מתוזמנת ⏰' };
+function* sessionRows(x) {
+  if (!x || typeof x !== 'object') return;
+  if (Array.isArray(x)) { for (const y of x) yield* sessionRows(y); return; }
+  if (x.ccr) { yield* sessionRows(x.ccr); return; }
+  if (Array.isArray(x.data)) { yield* sessionRows(x.data); return; }
+  if (Array.isArray(x.sessions)) { yield* sessionRows(x.sessions); return; }
+  if (x.created_at || x.c) yield x;
+}
+function readJsonLoose(text) {
+  // a whole JSON document, or one JSON value per line (text around the JSON, like tool wrappers, is ignored)
+  try { return [JSON.parse(text)]; } catch { /* per line */ }
+  const out = [];
+  for (const line of text.split('\n')) { const i = line.indexOf('{'); if (i === -1) continue; try { out.push(JSON.parse(line.slice(i))); } catch { /* skip */ } }
+  return out;
+}
+function repoName(o) {
+  const ctx = o.session_context || {};
+  const url = ctx.sources?.find(s => s.git_repository)?.git_repository?.url || '';
+  const r = url || ctx.outcomes?.find(s => s.git_repository)?.git_repository?.git_info?.repo || o.repo || o.r || '';
+  return r ? path.basename(String(r).replace(/\.git$/, '')) : null;
+}
+function addCloudSession(o) {
+  const created = Date.parse(o.created_at || o.c), updated = Date.parse(o.updated_at || o.u) || created;
+  if (!created) return;
+  const d = new Date(created); if (d.getFullYear() !== YEAR) return;
+  const id = o.id || o.created_at || o.c;
+  const full = !!(o.session_context || o.external_metadata || o.m || o.model);
+  if (seenSess.has(id) && !full) return;
+  if (seenSess.has(id)) { // a detailed copy of a session we already counted: only add the details
+    addCloudDetails(o); return;
+  }
+  seenSess.add(id);
+  const dur = Math.min(Math.max(0, updated - created), CLOUD_CAP_MS), dk = dayKey(d);
+  A.sessions++; A.cloudSessions++;
+  day(dk).sessions++; day(dk).minutes += dur / 60000;
+  markMinutes(created, created + dur);
+  A.sHours[d.getHours()]++; A.sWeekdays[d.getDay()]++; A.sMonths[d.getMonth()]++;
+  if (!A.sLatest || lateScore(d) > A.sLatest.score) A.sLatest = lateRec(d);
+  const title = String(o.title || o.t || '');
+  if (title && title !== 'New session') {
+    inc(A.genres, genre(title));
+    for (const w of title.toLowerCase().match(/[\p{L}][\p{L}'׳-]{2,}/gu) || []) if (!STOP.has(w) && !CLOUD_STOP.has(w)) inc(A.titleWords, w);
+  }
+  const origin = String(o.origin || o.o || '').toLowerCase();
+  if (origin) inc(A.devices, DEVICES[origin] || origin);
+  const repo = repoName(o);
+  if (repo) { const P = (A.projects[repo] ||= { minutes: 0, sessions: 0 }); P.minutes += dur / 60000; P.sessions++; }
+  if (!A.longestSession || dur > A.longestSession.ms) A.longestSession = { ms: dur, date: dk };
+  addCloudDetails(o);
+}
+const CLOUD_STOP = new Set(['session', 'new', 'claude', 'code', 'add', 'fix', 'update', 'create', 'build', 'make', 'from', 'with', 'and', 'the', 'for']);
+const detailed = new Set();
+function addCloudDetails(o) {
+  const id = o.id || o.created_at || o.c;
+  if (detailed.has(id)) return;
+  const ctx = o.session_context || {}, em = o.external_metadata || {}, u = em.usage || {};
+  const model = ctx.model || o.configured_model || em.last_served_model || o.model || o.m;
+  if (!model && !u.cost_usd && o.usd == null) return;
+  detailed.add(id);
+  if (model) inc(A.models, prettyModel(String(model).replace(/\[.*\]$/, '')));
+  const effort = ctx.effort_level || o.effort || o.e;
+  if (effort) inc(A.efforts, String(effort));
+  A.costUsd += +(u.cost_usd ?? o.usd ?? 0) || 0;
+  A.outTokens += +(u.output_tokens ?? o.out ?? 0) || 0;
+}
+function loadCloud(p) {
+  const files = fs.statSync(p).isDirectory() ? fs.readdirSync(p).filter(f => /\.(json|jsonl|txt)$/.test(f)).map(f => path.join(p, f)) : [p];
+  const rows = [];
+  for (const f of files) for (const doc of readJsonLoose(fs.readFileSync(f, 'utf8'))) rows.push(...sessionRows(doc));
+  // list rows first, then detailed rows, so details merge into counted sessions
+  rows.sort((a, b) => (a.session_context ? 1 : 0) - (b.session_context ? 1 : 0));
+  for (const r of rows) addCloudSession(r);
+  return rows.length;
+}
+
+// ---------- claude.ai data export (Settings → Privacy → Export data) ----------
+function unzip(buf, want) {
+  // minimal ZIP reader: returns { name: Buffer } for entries whose name matches `want`
+  let e = buf.length - 22; while (e >= 0 && buf.readUInt32LE(e) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('not a zip file');
+  const n = buf.readUInt16LE(e + 10); let c = buf.readUInt32LE(e + 16); const out = {};
+  for (let i = 0; i < n; i++) {
+    const method = buf.readUInt16LE(c + 10), csize = buf.readUInt32LE(c + 20), nlen = buf.readUInt16LE(c + 28), xlen = buf.readUInt16LE(c + 30), clen = buf.readUInt16LE(c + 32), off = buf.readUInt32LE(c + 42);
+    const name = buf.toString('utf8', c + 46, c + 46 + nlen);
+    if (want.test(name)) {
+      const start = off + 30 + buf.readUInt16LE(off + 26) + buf.readUInt16LE(off + 28), raw = buf.subarray(start, start + csize);
+      out[name] = method === 8 ? zlib.inflateRawSync(raw) : raw;
+    }
+    c += 46 + nlen + xlen + clen;
+  }
+  return out;
+}
+function chatText(m) {
+  if (Array.isArray(m.content)) { const t = m.content.filter(b => b?.type === 'text' && typeof b.text === 'string').map(b => b.text).join('\n'); if (t) return t; }
+  return typeof m.text === 'string' ? m.text : '';
+}
+function loadChat(p) {
+  let json;
+  if (fs.statSync(p).isDirectory()) json = fs.readFileSync(path.join(p, 'conversations.json'), 'utf8');
+  else if (/\.zip$/i.test(p)) { const f = unzip(fs.readFileSync(p), /(^|\/)conversations\.json$/); const k = Object.keys(f)[0]; if (!k) throw new Error('no conversations.json in the zip'); json = f[k].toString('utf8'); }
+  else json = fs.readFileSync(p, 'utf8');
+  const convs = JSON.parse(json);
+  let n = 0;
+  for (const c of Array.isArray(convs) ? convs : []) {
+    const S = { start: 0, last: 0, active: 0, text: '', n: 0 };
+    for (const m of c.chat_messages || c.messages || []) {
+      const ts = Date.parse(m.created_at || m.updated_at); if (!ts) continue;
+      const d = new Date(ts); if (d.getFullYear() !== YEAR) continue;
+      if (!S.start) S.start = ts;
+      if (S.last && ts > S.last) { const add = Math.min(ts - S.last, GAP_CAP_MS); S.active += add; markMinutes(ts - add, ts); day(dayKey(d)).minutes += add / 60000; }
+      if (ts > S.last) S.last = ts;
+      const t = chatText(m).trim();
+      if (m.sender === 'human' || m.role === 'user') {
+        A.images += (m.files?.length || 0) + (m.attachments?.length || 0);
+        if (!t) continue;
+        scorePrompt(t, d);
+        if (S.n < 3) { S.text += ' ' + t.slice(0, 1500); S.n++; }
+        if (!A.firstPrompt || ts < A.firstPrompt.ts) A.firstPrompt = { ts, text: t.replace(/\s+/g, ' ').slice(0, 160) };
+      } else if (t) {
+        A.claudeWords += words(t);
+        if (/absolutely right|צודק לגמרי|צודקת לגמרי/i.test(t)) A.receipts.absolutelyRight++;
+      }
+    }
+    if (!S.start) continue;
+    n++; A.sessions++; A.chats++;
+    inc(A.genres, genre(S.text || c.name));
+    if (!A.longestSession || S.active > A.longestSession.ms) A.longestSession = { ms: S.active, date: dayKey(new Date(S.start)) };
+  }
+  return n;
+}
+
 function walk(dir, out = []) {
   let ents; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
   for (const e of ents) {
@@ -244,25 +395,47 @@ function longestStreak(keys) {
 }
 
 async function build() {
-  const files = walk(path.join(CLAUDE_DIR, 'projects'));
-  log(`🔎 נמצאו ${files.length} קבצי שיחה. סורק...`);
-  let i = 0;
-  for (const f of files) {
-    try { await scanFile(f); } catch { /* skip unreadable */ }
-    if (++i % 50 === 0) log(`   ${i}/${files.length}`);
+  if (TZ) log(`🕐 אזור זמן: ${TZ}`);
+  if (CLOUD) {
+    try { log(`☁️ סשנים בענן: ${loadCloud(path.resolve(CLOUD))} רשומות נקראו.`); }
+    catch (e) { log(`⚠️ לא הצלחתי לקרוא את קובץ הסשנים (${e.message}).`); }
   }
-  if (!A.prompts) { log(`לא נמצאה היסטוריה של Claude Code לשנת ${YEAR} ב-${CLAUDE_DIR}.`); process.exit(2); }
+  if (CHAT) {
+    try { log(`💬 צ'אטים מ-claude.ai: ${loadChat(path.resolve(CHAT))} שיחות.`); }
+    catch (e) { log(`⚠️ לא הצלחתי לקרוא את הייצוא של claude.ai (${e.message}).`); }
+  }
+  // On a cloud machine the local history is only the current session, so with --cloud it's skipped unless --local.
+  if (!CLOUD || flag('local')) {
+    const files = walk(path.join(CLAUDE_DIR, 'projects'));
+    log(`🔎 נמצאו ${files.length} קבצי שיחה במחשב. סורק...`);
+    let i = 0;
+    for (const f of files) {
+      try { await scanFile(f); } catch { /* skip unreadable */ }
+      if (++i % 50 === 0) log(`   ${i}/${files.length}`);
+    }
+  }
+  if (!A.prompts && !A.sessions) {
+    log(`לא נמצאה היסטוריה לשנת ${YEAR}.`);
+    log(`בענן? שמרו את רשימת הסשנים (list_sessions / get_session) לקובץ והריצו עם --cloud <קובץ>.`);
+    log(`צ'אטים מ-claude.ai? הריצו עם --chat <קובץ הייצוא.zip>.`);
+    process.exit(2);
+  }
 
-  const dayKeys = Object.keys(A.days).filter(k => A.days[k].prompts > 0).sort();
+  // Activity unit: prompts when we have them (local Code history or chat export), otherwise cloud sessions.
+  const byPrompts = A.prompts > 0, act = k => byPrompts ? A.days[k].prompts : A.days[k].sessions;
+  const dayKeys = Object.keys(A.days).filter(k => A.days[k].prompts > 0 || A.days[k].sessions > 0).sort();
   const totalModel = Object.values(A.models).reduce((a, b) => a + b, 0) || 1;
-  const big = dayKeys.reduce((b, k) => (!b || A.days[k].prompts > A.days[b].prompts ? k : b), null);
+  const big = dayKeys.reduce((b, k) => (!b || act(k) > act(b) ? k : b), null);
   const sumMin = Object.values(A.projects).reduce((a, p) => a + p.minutes, 0);
   const firstDay = dayKeys[0];
+  const topWords = byPrompts ? top(A.words, 8) : top(A.titleWords, 8);
 
   return {
     year: YEAR, name: NAME, gender: GENDER, generatedAt: new Date().toISOString(),
     coverage: { firstDay, lastDay: dayKeys.at(-1), partial: firstDay > `${YEAR}-01-31` },
-    days: Object.fromEntries(dayKeys.map(k => [k, A.days[k].prompts])),
+    unit: byPrompts ? 'prompts' : 'sessions', tz: TZ || sysTz,
+    sources: { code: A.prompts - 0 > 0 && (!CLOUD || flag('local')), cloud: A.cloudSessions, chats: A.chats },
+    days: Object.fromEntries(dayKeys.map(k => [k, act(k)])),
     daysActive: dayKeys.length, longestStreak: longestStreak(dayKeys),
     hours: Math.round(minutes.size / 60), hoursSummed: Math.round(sumMin / 60),
     sessions: A.sessions, prompts: A.prompts, promptWords: A.promptWords, claudeWords: A.claudeWords, longestPrompt: A.longestPrompt,
@@ -271,12 +444,14 @@ async function build() {
     projects: Object.entries(A.projects).sort((a, b) => b[1].minutes - a[1].minutes).slice(0, 5)
       .map(([name, p]) => ({ name, hours: Math.round(p.minutes / 6) / 10, sessions: p.sessions })),
     skills: top(A.skills, 5), tools: top(A.tools, 6), genres: top(A.genres, 5), langs: top(A.langs, 5),
-    clock: A.hours, weekdays: A.weekdays,
-    biggestDay: big && { date: big, prompts: A.days[big].prompts, hours: Math.round(A.days[big].minutes / 6) / 10 },
-    months: A.months,
-    latest: A.latest && { time: A.latest.time, date: A.latest.date, late: A.latest.late },
+    clock: byPrompts ? A.hours : A.sHours, weekdays: byPrompts ? A.weekdays : A.sWeekdays,
+    biggestDay: big && { date: big, prompts: act(big), hours: Math.round(A.days[big].minutes / 6) / 10 },
+    months: byPrompts ? A.months : A.sMonths,
+    latest: (byPrompts ? A.latest : A.sLatest) && (({ time, date, late }) => ({ time, date, late }))(byPrompts ? A.latest : A.sLatest),
+    devices: top(A.devices, 5), efforts: top(A.efforts, 4),
+    costUsd: Math.round(A.costUsd), outTokens: A.outTokens,
     longestSession: A.longestSession && { hours: Math.round(A.longestSession.ms / 360000) / 10, date: A.longestSession.date },
-    topWords: top(A.words, 8),
+    topWords,
     repeats: top(A.repeats, 3).filter(r => r.count >= 3),
     questions: A.questions, emojis: A.emojis, images: A.images, filesTouched: A.files.size,
     receipts: A.receipts,
@@ -307,6 +482,6 @@ const tag = flag('demo') ? 'demo' : YEAR;
 const htmlPath = path.join(OUT, `claude-wrapped-he-${tag}.html`);
 fs.writeFileSync(htmlPath, html);
 if (data) fs.writeFileSync(path.join(OUT, `claude-wrapped-he-${YEAR}.json`), JSON.stringify(data, null, 2));
-log(`✨ מוכן! ${data ? `${data.hours} שעות, ${data.prompts} פרומפטים.` : 'מצב הדגמה.'}`);
+log(`✨ מוכן! ${data ? `${data.hours} שעות, ${data.unit === 'sessions' ? `${data.sessions} סשנים` : `${data.prompts} פרומפטים`}.` : 'מצב הדגמה.'}`);
 console.log(htmlPath);
 if (!flag('no-open')) openFile(htmlPath);
