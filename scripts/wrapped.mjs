@@ -44,14 +44,14 @@ const top = (o, n = 5) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0,
 
 // Hebrew has no \b support in JS regex, so Hebrew words are matched as plain substrings.
 const GENRES = [
-  ['בונה אפליקציות ואתרים', /\b(build|app|website|landing|component|frontend|react|next\.?js|ui|feature|dashboard|game|prototype|mvp)\b|אתר|אפליקצי|דף נחיתה|קומפוננט|משחק|פיצ'ר/g],
+  ['בונה אפליקציות ואתרים', /\b(build|app|website|landing|component|frontend|react|next\.?js|ui|feature|dashboard|game|prototype|mvp|page|admin|redesign|pricing|button|sheet|tab|editor|onboarding)\b|אתר|אפליקצי|דף נחיתה|קומפוננט|משחק|פיצ'ר/g],
   ['מתקן באגים', /\b(bug|error|fix|broken|crash|failing|not working|traceback|exception|debug)\b|באג|שגיאה|תקלה|לא עובד|נשבר|תתקן|לתקן/g],
   ['אוטומציות וסוכנים', /\b(automat\w*|workflow|n8n|zapier|make\.com|agents?|cron|webhook|integration|mcp|pipeline|bot|scrap\w*)\b|אוטומצי|סוכן|בוט|תהליך/g],
   ['כתיבה ותוכן', /\b(write|rewrite|script|post|linkedin|email|copy|blog|article|caption|newsletter|youtube|tweet|hook)\b|תכתוב|לכתוב|פוסט|מייל|תסריט|כתבה|מאמר|כותרת|רילס|תוכן/g],
   ['דאטה וניתוחים', /\b(data|analy[sz]e|analysis|csv|spreadsheet|excel|chart|report|metrics|sql|database|stats)\b|נתונים|דאטה|ניתוח|דוח|טבלה|אקסל|גרף/g],
-  ['מחקר ולמידה', /\b(research|explain|what is|how does|how do|learn|compare|summari[sz]e|understand)\b|תסביר|להסביר|מה זה|איך|ללמוד|מחקר|תסכם|השוואה/g],
-  ['עיצוב ומדיה', /\b(design|logo|thumbnail|image|video|animation|color|font|style|brand|figma|photo|music)\b|עיצוב|לוגו|תמונה|וידאו|סרטון|צבע|פונט|אנימציה/g],
-  ['דבאופס והגדרות', /\b(deploy|install|setup|config\w*|server|docker|git|github|vercel|env|ssh|aws|domain|dns)\b|התקנה|להתקין|שרת|הגדרות|דיפלוי/g],
+  ['מחקר ולמידה', /\b(research|explain|what is|how does|how do|learn|compare|summari[sz]e|understand|strategy|review|feedback|insights|retrospective)\b|תסביר|להסביר|מה זה|איך|ללמוד|מחקר|תסכם|השוואה/g],
+  ['עיצוב ומדיה', /\b(design|logo|thumbnail|image|video|animation|color|font|style|brand|figma|photo|music|reels?|subtitles?|captions?|motion)\b|עיצוב|לוגו|תמונה|וידאו|סרטון|צבע|פונט|אנימציה/g],
+  ['דבאופס והגדרות', /\b(deploy|install|setup|config\w*|server|docker|git|github|vercel|env|ssh|aws|domain|dns|ci|tests?|load test|monitoring|observability|reliability)\b|התקנה|להתקין|שרת|הגדרות|דיפלוי/g],
 ];
 function genre(text) {
   const t = (text || '').toLowerCase();
@@ -241,14 +241,14 @@ async function scanFile(file) {
 // ---------- cloud sessions (Claude Code on the web / phone / desktop) ----------
 // Input: what list_sessions / get_session return, saved as JSON or JSONL (raw tool output is fine).
 const CLOUD_CAP_MS = 5 * 3600 * 1000; // a session left open for days counts at most 5 hours
-const DEVICES = { android: 'אנדרואיד 📱', ios: 'אייפון 📱', iphone: 'אייפון 📱', web_claude_ai: 'דפדפן 💻', web: 'דפדפן 💻', desktop_app: 'אפליקציית דסקטופ 🖥️', desktop: 'אפליקציית דסקטופ 🖥️', cli: 'טרמינל ⌨️', slack: 'Slack 💬', github: 'GitHub 🐙', api: 'API 🔌', scheduled: 'משימה מתוזמנת ⏰', trigger: 'משימה מתוזמנת ⏰' };
+const DEVICES = { claude_code_cli: 'טרמינל ⌨️', claude_code_mcp_seed: 'סשן ש-Claude פתח 🤖', android: 'אנדרואיד 📱', ios: 'אייפון 📱', iphone: 'אייפון 📱', web_claude_ai: 'דפדפן 💻', web: 'דפדפן 💻', desktop_app: 'אפליקציית דסקטופ 🖥️', desktop: 'אפליקציית דסקטופ 🖥️', cli: 'טרמינל ⌨️', slack: 'Slack 💬', github: 'GitHub 🐙', api: 'API 🔌', scheduled: 'משימה מתוזמנת ⏰', trigger: 'משימה מתוזמנת ⏰' };
 function* sessionRows(x) {
   if (!x || typeof x !== 'object') return;
   if (Array.isArray(x)) { for (const y of x) yield* sessionRows(y); return; }
   if (x.ccr) { yield* sessionRows(x.ccr); return; }
   if (Array.isArray(x.data)) { yield* sessionRows(x.data); return; }
   if (Array.isArray(x.sessions)) { yield* sessionRows(x.sessions); return; }
-  if (x.created_at || x.c) yield x;
+  if (x.created_at || x.c || x.id) yield x;
 }
 function readJsonLoose(text) {
   // a whole JSON document, or one JSON value per line (text around the JSON, like tool wrappers, is ignored)
@@ -268,34 +268,37 @@ function addCloudSession(o) {
   if (!created) return;
   const d = new Date(created); if (d.getFullYear() !== YEAR) return;
   const id = o.id || o.created_at || o.c;
-  const full = !!(o.session_context || o.external_metadata || o.m || o.model);
-  if (seenSess.has(id) && !full) return;
-  if (seenSess.has(id)) { // a detailed copy of a session we already counted: only add the details
-    addCloudDetails(o); return;
-  }
+  if (seenSess.has(id)) { addCloudDetails(o); return; } // a second copy (e.g. get_session after list_sessions): details only
   seenSess.add(id);
   const dur = Math.min(Math.max(0, updated - created), CLOUD_CAP_MS), dk = dayKey(d);
+  sessDur.set(id, dur);
   A.sessions++; A.cloudSessions++;
   day(dk).sessions++; day(dk).minutes += dur / 60000;
   markMinutes(created, created + dur);
   A.sHours[d.getHours()]++; A.sWeekdays[d.getDay()]++; A.sMonths[d.getMonth()]++;
   if (!A.sLatest || lateScore(d) > A.sLatest.score) A.sLatest = lateRec(d);
   const title = String(o.title || o.t || '');
-  if (title && title !== 'New session') {
+  const byAgent = /mcp_seed|scheduled|trigger/.test(String(o.origin || o.o || ''));
+  if (byAgent) A.subagents++;
+  if (title && title !== 'New session' && !/^Couldn't start/.test(title)) {
     inc(A.genres, genre(title));
-    for (const w of title.toLowerCase().match(/[\p{L}][\p{L}'׳-]{2,}/gu) || []) if (!STOP.has(w) && !CLOUD_STOP.has(w)) inc(A.titleWords, w);
+    if (!byAgent) for (const w of title.toLowerCase().match(/[\p{L}][\p{L}'׳-]{2,}/gu) || []) if (!STOP.has(w) && !CLOUD_STOP.has(w)) inc(A.titleWords, w);
   }
   const origin = String(o.origin || o.o || '').toLowerCase();
   if (origin) inc(A.devices, DEVICES[origin] || origin);
-  const repo = repoName(o);
-  if (repo) { const P = (A.projects[repo] ||= { minutes: 0, sessions: 0 }); P.minutes += dur / 60000; P.sessions++; }
   if (!A.longestSession || dur > A.longestSession.ms) A.longestSession = { ms: dur, date: dk };
   addCloudDetails(o);
 }
-const CLOUD_STOP = new Set(['session', 'new', 'claude', 'code', 'add', 'fix', 'update', 'create', 'build', 'make', 'from', 'with', 'and', 'the', 'for']);
-const detailed = new Set();
+const CLOUD_STOP = new Set(['builder', 'step', 'steps', 'session', 'new', 'claude', 'code', 'add', 'fix', 'update', 'create', 'build', 'make', 'from', 'with', 'and', 'the', 'for']);
+const detailed = new Set(), sessDur = new Map(), sessRepo = new Set();
 function addCloudDetails(o) {
   const id = o.id || o.created_at || o.c;
+  if (!sessDur.has(id)) return; // not a session of this year
+  const repo = repoName(o);
+  if (repo && !sessRepo.has(id)) {
+    sessRepo.add(id);
+    const P = (A.projects[repo] ||= { minutes: 0, sessions: 0 }); P.minutes += sessDur.get(id) / 60000; P.sessions++;
+  }
   if (detailed.has(id)) return;
   const ctx = o.session_context || {}, em = o.external_metadata || {}, u = em.usage || {};
   const model = ctx.model || o.configured_model || em.last_served_model || o.model || o.m;
@@ -311,9 +314,9 @@ function loadCloud(p) {
   const files = fs.statSync(p).isDirectory() ? fs.readdirSync(p).filter(f => /\.(json|jsonl|txt)$/.test(f)).map(f => path.join(p, f)) : [p];
   const rows = [];
   for (const f of files) for (const doc of readJsonLoose(fs.readFileSync(f, 'utf8'))) rows.push(...sessionRows(doc));
-  // list rows first, then detailed rows, so details merge into counted sessions
-  rows.sort((a, b) => (a.session_context ? 1 : 0) - (b.session_context ? 1 : 0));
-  for (const r of rows) addCloudSession(r);
+  // rows with dates first (they count the session), then rows with only details
+  for (const r of rows) if (r.created_at || r.c) addCloudSession(r);
+  for (const r of rows) if (!(r.created_at || r.c)) addCloudDetails(r);
   return rows.length;
 }
 
@@ -405,6 +408,7 @@ async function build() {
     catch (e) { log(`⚠️ לא הצלחתי לקרוא את הייצוא של claude.ai (${e.message}).`); }
   }
   // On a cloud machine the local history is only the current session, so with --cloud it's skipped unless --local.
+  const beforeLocal = A.prompts;
   if (!CLOUD || flag('local')) {
     const files = walk(path.join(CLAUDE_DIR, 'projects'));
     log(`🔎 נמצאו ${files.length} קבצי שיחה במחשב. סורק...`);
@@ -414,6 +418,7 @@ async function build() {
       if (++i % 50 === 0) log(`   ${i}/${files.length}`);
     }
   }
+  const codePrompts = A.prompts - beforeLocal;
   if (!A.prompts && !A.sessions) {
     log(`לא נמצאה היסטוריה לשנת ${YEAR}.`);
     log(`בענן? שמרו את רשימת הסשנים (list_sessions / get_session) לקובץ והריצו עם --cloud <קובץ>.`);
@@ -421,23 +426,26 @@ async function build() {
     process.exit(2);
   }
 
-  // Activity unit: prompts when we have them (local Code history or chat export), otherwise cloud sessions.
-  const byPrompts = A.prompts > 0, act = k => byPrompts ? A.days[k].prompts : A.days[k].sessions;
+  // Activity unit: cloud sessions when we have them (chat prompts still feed words, receipts and language), otherwise prompts.
+  const byPrompts = A.prompts > 0 && !A.cloudSessions, act = k => byPrompts ? A.days[k].prompts : A.days[k].sessions;
   const dayKeys = Object.keys(A.days).filter(k => A.days[k].prompts > 0 || A.days[k].sessions > 0).sort();
   const totalModel = Object.values(A.models).reduce((a, b) => a + b, 0) || 1;
   const big = dayKeys.reduce((b, k) => (!b || act(k) > act(b) ? k : b), null);
   const sumMin = Object.values(A.projects).reduce((a, p) => a + p.minutes, 0);
   const firstDay = dayKeys[0];
+  const wallByDay = {};
+  for (const m of minutes) { const k = dayKey(new Date(m * 60000)); wallByDay[k] = (wallByDay[k] || 0) + 1; }
+  const daySum = Object.values(A.days).reduce((a, d) => a + d.minutes, 0);
   const topWords = byPrompts ? top(A.words, 8) : top(A.titleWords, 8);
 
   return {
     year: YEAR, name: NAME, gender: GENDER, generatedAt: new Date().toISOString(),
-    coverage: { firstDay, lastDay: dayKeys.at(-1), partial: firstDay > `${YEAR}-01-31` },
+    coverage: { firstDay, lastDay: dayKeys.at(-1), partial: !CLOUD && !CHAT && firstDay > `${YEAR}-01-31` },
     unit: byPrompts ? 'prompts' : 'sessions', tz: TZ || sysTz,
-    sources: { code: A.prompts - 0 > 0 && (!CLOUD || flag('local')), cloud: A.cloudSessions, chats: A.chats },
+    sources: { code: codePrompts, cloud: A.cloudSessions, chats: A.chats },
     days: Object.fromEntries(dayKeys.map(k => [k, act(k)])),
     daysActive: dayKeys.length, longestStreak: longestStreak(dayKeys),
-    hours: Math.round(minutes.size / 60), hoursSummed: Math.round(sumMin / 60),
+    hours: Math.round(minutes.size / 60), hoursSummed: Math.round(Math.max(sumMin, daySum) / 60),
     sessions: A.sessions, prompts: A.prompts, promptWords: A.promptWords, claudeWords: A.claudeWords, longestPrompt: A.longestPrompt,
     lang: { hebrew: A.hebrew, english: A.english, mixed: A.mixed },
     models: top(A.models, 4).map(m => ({ ...m, pct: Math.round(100 * m.count / totalModel) })),
@@ -445,7 +453,7 @@ async function build() {
       .map(([name, p]) => ({ name, hours: Math.round(p.minutes / 6) / 10, sessions: p.sessions })),
     skills: top(A.skills, 5), tools: top(A.tools, 6), genres: top(A.genres, 5), langs: top(A.langs, 5),
     clock: byPrompts ? A.hours : A.sHours, weekdays: byPrompts ? A.weekdays : A.sWeekdays,
-    biggestDay: big && { date: big, prompts: act(big), hours: Math.round(A.days[big].minutes / 6) / 10 },
+    biggestDay: big && { date: big, prompts: act(big), hours: Math.round((wallByDay[big] || 0) / 6) / 10 },
     months: byPrompts ? A.months : A.sMonths,
     latest: (byPrompts ? A.latest : A.sLatest) && (({ time, date, late }) => ({ time, date, late }))(byPrompts ? A.latest : A.sLatest),
     devices: top(A.devices, 5), efforts: top(A.efforts, 4),
