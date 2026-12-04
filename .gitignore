@@ -1,7 +1,7 @@
 node_modules/
 *.png
-!docs/*.png
 
-# a Wrapped page holds personal data: never commit one
-claude-wrapped-he-*
+# a finished Wrapped page is personal: never commit one
+roast-*.html
+claude-wrapped-*
 out/
