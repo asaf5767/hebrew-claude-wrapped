@@ -11,7 +11,7 @@ node scripts/wrapped.mjs            # add --name / --gender m|f only if the user
 ```
 
 - On the user's computer it reads `~/.claude/projects/**/*.jsonl`. Nothing is uploaded.
-- **In a cloud session it works too.** Don't send the user to their computer. Collect their sessions with `list_sessions` (`mine: true`, all pages) into a JSONL file, optionally add `get_session` details, then run `node scripts/wrapped.mjs --cloud <file> --no-open` and send them the HTML. Full steps: README.md, "In a cloud session".
+- **Not on their computer? It works too.** Don't send the user to their computer, and don't wait for it. Collect a list of their sessions or chats with times and titles from whatever tool you have (`list_sessions` with `mine: true`, or a past-chats tool such as `recent_chats`, all pages for the year) into a JSONL file, then run `node scripts/wrapped.mjs --cloud <file> --no-open` and send them the HTML. Full steps: README.md, "Not on the user's computer".
 - A claude.ai chat export can be added with `--chat <export.zip>`.
 - Reply in Hebrew with a short teaser (no spoilers), the file (path, or the file itself in the cloud), and "תדליקו סאונד 🎧".
 

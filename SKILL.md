@@ -6,7 +6,7 @@ argument-hint: [--cloud sessions.jsonl] [--chat export.zip] [--year 2026] [--nam
 
 # Claude Wrapped בעברית
 
-0. **In a cloud session** (you have `mcp__claude-code-remote__list_sessions`; `~/.claude/projects` holds only this session): first collect the user's sessions into `~/claude-wrapped/sessions.jsonl` and run with `--cloud ~/claude-wrapped/sessions.jsonl --no-open`. The exact steps (rows to write, optional `get_session` details, `--tz`, sending the file to the user) are in README.md under "In a cloud session". Never tell a cloud user to go to their computer.
+0. **Not on the user's computer** (a Claude Code cloud session, a claude.ai / app chat, Cowork; `~/.claude/projects` is missing or holds only this session): don't wait for their computer. Collect a list of their sessions or chats (start time, end time, title) from whatever you have, `list_sessions` or a past-chats tool such as `recent_chats` (page back through the whole year, even if it takes dozens of calls), into `~/claude-wrapped/sessions.jsonl`, and run with `--cloud ~/claude-wrapped/sessions.jsonl --no-open`. Exact steps: README.md, "Not on the user's computer".
 1. Check Node 18+ is installed: `node --version`. If missing, tell the user to install Node LTS from nodejs.org and stop.
 2. Run it right away (pass `--name`, `--gender m|f` or `--year` only if the user gave them; the page asks for gender on the cover):
    ```bash

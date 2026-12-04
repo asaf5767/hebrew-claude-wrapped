@@ -241,7 +241,7 @@ async function scanFile(file) {
 // ---------- cloud sessions (Claude Code on the web / phone / desktop) ----------
 // Input: what list_sessions / get_session return, saved as JSON or JSONL (raw tool output is fine).
 const CLOUD_CAP_MS = 5 * 3600 * 1000; // a session left open for days counts at most 5 hours
-const DEVICES = { claude_code_cli: 'טרמינל ⌨️', claude_code_mcp_seed: 'סשן ש-Claude פתח 🤖', android: 'אנדרואיד 📱', ios: 'אייפון 📱', iphone: 'אייפון 📱', web_claude_ai: 'דפדפן 💻', web: 'דפדפן 💻', desktop_app: 'אפליקציית דסקטופ 🖥️', desktop: 'אפליקציית דסקטופ 🖥️', cli: 'טרמינל ⌨️', slack: 'Slack 💬', github: 'GitHub 🐙', api: 'API 🔌', scheduled: 'משימה מתוזמנת ⏰', trigger: 'משימה מתוזמנת ⏰' };
+const DEVICES = { chat: 'צ׳אט ב-Claude 💬', claude_ai: 'צ׳אט ב-Claude 💬', claude_code_cli: 'טרמינל ⌨️', claude_code_mcp_seed: 'סשן ש-Claude פתח 🤖', android: 'אנדרואיד 📱', ios: 'אייפון 📱', iphone: 'אייפון 📱', web_claude_ai: 'דפדפן 💻', web: 'דפדפן 💻', desktop_app: 'אפליקציית דסקטופ 🖥️', desktop: 'אפליקציית דסקטופ 🖥️', cli: 'טרמינל ⌨️', slack: 'Slack 💬', github: 'GitHub 🐙', api: 'API 🔌', scheduled: 'משימה מתוזמנת ⏰', trigger: 'משימה מתוזמנת ⏰' };
 function* sessionRows(x) {
   if (!x || typeof x !== 'object') return;
   if (Array.isArray(x)) { for (const y of x) yield* sessionRows(y); return; }
@@ -270,7 +270,9 @@ function addCloudSession(o) {
   const id = o.id || o.created_at || o.c;
   if (seenSess.has(id)) { addCloudDetails(o); return; } // a second copy (e.g. get_session after list_sessions): details only
   seenSess.add(id);
-  const dur = Math.min(Math.max(0, updated - created), CLOUD_CAP_MS), dk = dayKey(d);
+  // a chat is often reopened days later, so it counts at most 1 hour
+  const cap = /chat|claude_ai/.test(String(o.origin || o.o || '')) ? 3600 * 1000 : CLOUD_CAP_MS;
+  const dur = Math.min(Math.max(0, updated - created), cap), dk = dayKey(d);
   sessDur.set(id, dur);
   A.sessions++; A.cloudSessions++;
   day(dk).sessions++; day(dk).minutes += dur / 60000;
@@ -289,7 +291,7 @@ function addCloudSession(o) {
   if (!A.longestSession || dur > A.longestSession.ms) A.longestSession = { ms: dur, date: dk };
   addCloudDetails(o);
 }
-const CLOUD_STOP = new Set(['builder', 'step', 'steps', 'session', 'new', 'claude', 'code', 'add', 'fix', 'update', 'create', 'build', 'make', 'from', 'with', 'and', 'the', 'for']);
+const CLOUD_STOP = new Set(['עושים', 'עושה', 'לעשות', 'איך', 'מה', 'builder', 'step', 'steps', 'session', 'new', 'claude', 'code', 'add', 'fix', 'update', 'create', 'build', 'make', 'from', 'with', 'and', 'the', 'for']);
 const detailed = new Set(), sessDur = new Map(), sessRepo = new Set();
 function addCloudDetails(o) {
   const id = o.id || o.created_at || o.c;
