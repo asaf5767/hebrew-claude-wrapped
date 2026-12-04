@@ -186,12 +186,13 @@ The Wrapped only needs a list of the user's sessions or chats with a **start tim
    ```json
    {"id":"session_…","m":"<session_context.model>","e":"<session_context.effort_level>","usd":<external_metadata.usage.cost_usd>,"out":<external_metadata.usage.output_tokens>,"r":"<repo name from session_context.sources>"}
    ```
-   Fetch them in parallel. If there are more than about 150 sessions, do the most recent 150 (or split the work across subagents if the user wants all). Skip this step if it's slow; the Wrapped works without it.
+   **Do this by default** for the 40 most recent sessions, in parallel calls: it unlocks the top-model, value and effort slides, which are some of the most fun. The script scales value and tokens from those sessions up to the whole year, and the slide says it's an estimate. If the user wants exact numbers, do all of them (split across subagents if there are many).
 4. **Optional: claude.ai export.** If the user gives a claude.ai export (`.zip`, folder or `conversations.json`), add `--chat <path>`. It adds the first prompt, words, Hebrew vs. English and the receipts. Only if step 2 found nothing at all, ask for it (Settings → Privacy → Export data) and stop.
 5. **Run it:**
    ```bash
    node <repo>/scripts/wrapped.mjs --cloud ~/claude-wrapped/sessions.jsonl --no-open
    ```
+   Keep the default output folder (`~/claude-wrapped/`). Don't write the page inside the repo checkout: it holds the user's session titles, and the repo is public.
    Cloud machines run on UTC. The script assumes Israel time in that case; pass `--tz <IANA zone>` if the user said they live elsewhere.
 6. **Hand over the page.** The container is temporary and the user can't open its paths. Send the HTML file with your file-sending tool if you have one (for example `SendUserFile`), or put it in the working directory they can open from the app. Then give the teaser as in step 5 above. It plays on a phone, and the share buttons go straight to Instagram.
 

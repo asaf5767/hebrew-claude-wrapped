@@ -450,8 +450,8 @@ function buildSlides() {
     <div class="huge" ${st(.2)}>$<span data-count="${D.costUsd}">0</span></div>
     <h1 ${st(.3)}>שווי השנה שלך</h1>
     <p class="sub" ${st(.45)}>זה בערך <b>${fmt(D.costUsd / FALAFEL)} מנות פלאפל</b> 🧆. ${D.costUsd > 500 ? 'המנוי השתלם לך. בגדול.' : 'יפה מאוד.'}</p>
-    <p class="small" ${st(.6)}>* לפי מחירי ה-API. זה לא מה ${G('ששילמת', 'ששילמת')} בפועל.</p>`,
-    { dur: 8000, card: () => ({ kicker: 'השנה שלי עם Claude הייתה שווה', big: `$${fmt(D.costUsd)}`, title: 'לפי מחירון ה-API', sub: `≈ ${fmt(D.costUsd / FALAFEL)} מנות פלאפל 🧆`, shape: 'circle' }) });
+    <p class="small" ${st(.6)}>* לפי מחירי ה-API. זה לא מה ${G('ששילמת', 'ששילמת')} בפועל.${D.costSample ? ` הערכה לפי ${fmt(D.costSample.n)} מתוך ${fmt(D.costSample.of)} סשנים.` : ''}</p>`,
+    { dur: 8000, card: () => ({ kicker: 'השנה שלי עם Claude הייתה שווה', big: `$${fmt(D.costUsd)}`, title: D.costSample ? 'לפי מחירון ה-API (הערכה)' : 'לפי מחירון ה-API', sub: `≈ ${fmt(D.costUsd / FALAFEL)} מנות פלאפל 🧆`, shape: 'circle' }) });
 
   // favourite effort level
   if (D.efforts?.length) {

@@ -98,7 +98,7 @@ const A = {
   firstPrompt: null, longestPrompt: 0,
   // cloud sessions (activity measured in sessions, not prompts)
   sHours: Array(24).fill(0), sWeekdays: Array(7).fill(0), sMonths: Array(12).fill(0), sLatest: null, titleWords: {},
-  devices: {}, efforts: {}, costUsd: 0, outTokens: 0, cloudSessions: 0, chats: 0,
+  devices: {}, efforts: {}, costUsd: 0, costN: 0, outTokens: 0, cloudSessions: 0, chats: 0,
 };
 const seenSess = new Set();
 const day = dk => (A.days[dk] ||= { prompts: 0, sessions: 0, minutes: 0 });
@@ -309,6 +309,7 @@ function addCloudDetails(o) {
   if (model) inc(A.models, prettyModel(String(model).replace(/\[.*\]$/, '')));
   const effort = ctx.effort_level || o.effort || o.e;
   if (effort) inc(A.efforts, String(effort));
+  if (u.cost_usd != null || o.usd != null) A.costN++;
   A.costUsd += +(u.cost_usd ?? o.usd ?? 0) || 0;
   A.outTokens += +(u.output_tokens ?? o.out ?? 0) || 0;
 }
@@ -459,7 +460,11 @@ async function build() {
     months: byPrompts ? A.months : A.sMonths,
     latest: (byPrompts ? A.latest : A.sLatest) && (({ time, date, late }) => ({ time, date, late }))(byPrompts ? A.latest : A.sLatest),
     devices: top(A.devices, 5), efforts: top(A.efforts, 4),
-    costUsd: Math.round(A.costUsd), outTokens: A.outTokens,
+    // details are often fetched only for the recent sessions: scale them up to the whole year, and say so on the slide
+    ...(() => {
+      const k = A.costN && A.costN < A.cloudSessions ? A.cloudSessions / A.costN : 1;
+      return { costUsd: Math.round(A.costUsd * k), outTokens: Math.round(A.outTokens * k), costSample: k > 1 ? { n: A.costN, of: A.cloudSessions } : null };
+    })(),
     longestSession: A.longestSession && { hours: Math.round(A.longestSession.ms / 360000) / 10, date: A.longestSession.date },
     topWords,
     repeats: top(A.repeats, 3).filter(r => r.count >= 3),
