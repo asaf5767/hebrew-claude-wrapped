@@ -5,176 +5,398 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Claude Wrapped 2026 · הרוסט</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 /*
   Claude Wrapped בעברית: הרוסט.
   To make your own: change NAME and CARDS near the bottom of this file. Nothing else.
-  Card types:
-    { type: 'cover', big, sub }
-    { type: 'big',   kicker, big, sub }                 one big line (a title, a word). Add huge: true for a number.
-    { type: 'quote', kicker, big, sub }                 a quote, shown with ״ ״
-    { type: 'list',  kicker, items: [[label, text], ...] }   up to 4 rows (time of day, predictions)
-    { type: 'pill',  kicker, big, sub }                 the "relationship status" chip
-    { type: 'end',   big, sub }
-  Every card can be shared as an Instagram story image, all cards as a carousel, and the whole story as a video.
+  Card types (every card is drawn on a canvas, so the page, the images and the video look the same):
+    { type: 'cover',   big, sub }
+    { type: 'guess',   kicker, big: 'the question', options: [a, b, c], answer: 0-2, sub }   tap to reveal
+    { type: 'top',     kicker, items: ['#1', '#2', '#3', '#4', '#5'] }                   a top-5 list
+    { type: 'list',    kicker, items: [[label, text], ...] }   up to 4 rows (time of day, predictions)
+    { type: 'big',     kicker, big, sub }                       one big line (a title, a word)
+    { type: 'num',     kicker, big: '47', sub }                 a number that counts up
+    { type: 'quote',   kicker, big, sub }                       a quote, shown with ״ ״
+    { type: 'pill',    kicker, big, sub }                       the "relationship status" sticker
+    { type: 'type',    kicker, big: 'persona name', sub, tags: [3-4 words] }
+    { type: 'summary', kicker, big, top: [3-5 items], items: [[label, value] x4] }   the one card to share
+    { type: 'end',     big, sub }
+  Each card can be shared as an Instagram story image, all cards as a carousel, and the whole story as a video.
 */
-:root { --navy: #0d0a24; --gray: #161618; --ink: #ffffff; --lav: #aaa4ff; --lime: #c8f53c; --coral: #ff7a66; --blue: #2f6bff;
-  --font: 'Unbounded', 'Fredoka', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; background: #05040f; color: var(--ink); font-family: var(--font); overflow: hidden; }
-#stage { position: relative; height: 100dvh; aspect-ratio: 9 / 16; max-width: 100vw; margin: 0 auto; overflow: hidden; user-select: none; cursor: pointer; background: var(--navy); }
+html, body { height: 100%; background: #000; color: #fff; font-family: Rubik, system-ui, sans-serif; overflow: hidden; }
+#stage { --ink: #fff; --bg: #000; position: relative; height: 100dvh; aspect-ratio: 9 / 16; max-width: 100vw; margin: 0 auto; overflow: hidden; user-select: none; cursor: pointer; touch-action: manipulation; background: var(--bg); }
 @media (max-aspect-ratio: 9/16) { #stage { width: 100vw; aspect-ratio: auto; } }
-
-#bars { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 4px; z-index: 6; }
-#bars i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.22); overflow: hidden; }
-#bars b { display: block; height: 100%; width: 0; background: #fff; }
-
-.scene { position: absolute; inset: 0; }
-.scene.gray { background: var(--gray); }
-/* light rays from the centre */
-.rays { position: absolute; inset: -10%;
-  background: repeating-conic-gradient(from 0deg at 50% 52%, rgba(150,140,255,.55) 0deg .3deg, transparent .3deg 7deg),
-              repeating-conic-gradient(from 3.5deg at 50% 52%, rgba(130,200,160,.35) 0deg .25deg, transparent .25deg 14deg);
-  -webkit-mask: radial-gradient(circle at 50% 52%, transparent 0 24%, #000 42%); mask: radial-gradient(circle at 50% 52%, transparent 0 24%, #000 42%);
-  animation: rot 60s linear infinite; }
-@keyframes rot { to { transform: rotate(360deg); } }
-/* banded rainbow arcs, top and bottom */
-.arcs { position: absolute; left: -40%; right: -40%; height: 46%; filter: blur(5px);
-  background: repeating-radial-gradient(ellipse 60% 80% at 50% var(--c), transparent 0 10px, rgba(123,92,255,.75) 16px, rgba(72,190,140,.6) 24px, rgba(123,92,255,.55) 32px, transparent 40px); }
-.arcs.top { top: 0; --c: -55%; -webkit-mask: linear-gradient(#000 25%, transparent); mask: linear-gradient(#000 25%, transparent); }
-.arcs.bot { bottom: 0; --c: 155%; -webkit-mask: linear-gradient(transparent, #000 75%); mask: linear-gradient(transparent, #000 75%); }
-.arcs.warm { background: repeating-radial-gradient(ellipse 60% 80% at 50% var(--c), transparent 0 10px, rgba(255,122,102,.75) 16px, rgba(123,92,255,.65) 24px, rgba(72,190,140,.55) 32px, transparent 40px); }
-.bgc { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.star { position: absolute; top: 9%; left: 50%; width: 30px; height: 30px; margin-left: -15px; z-index: 3; }
-
-.card { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 70px 26px 70px; text-align: center; z-index: 2; }
-.card > * { opacity: 0; transform: translateY(16px); }
-.on .card > * { animation: up .7s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: var(--d, 0s); }
-@keyframes up { to { opacity: 1; transform: none; } }
-.kicker { font-family: 'Fredoka', var(--font); font-size: clamp(16px, 4.6vw, 21px); font-weight: 600; color: var(--lav); margin-bottom: 12px; text-wrap: balance; }
-.big { font-family: 'Fredoka', var(--font); font-weight: 700; font-size: clamp(40px, 12.5vw, 64px); line-height: 1.05; text-shadow: 0 0 28px rgba(170,164,255,.55); text-wrap: balance; }
-.big .lat, .num { font-family: 'Unbounded', var(--font); font-weight: 800; }
-.num { font-size: clamp(110px, 38vw, 190px); line-height: .95; letter-spacing: -2px; text-shadow: 0 0 34px rgba(190,185,255,.8); }
-.quote .big { color: var(--lime); text-shadow: 0 0 26px rgba(200,245,60,.35); font-size: clamp(34px, 10.5vw, 54px); }
-.limeline { font-family: 'Fredoka', var(--font); color: var(--lime); font-weight: 700; font-size: clamp(22px, 6.6vw, 30px); margin-top: 10px; text-wrap: balance; }
-.sub { font-family: 'Fredoka', var(--font); margin-top: 14px; font-size: clamp(15px, 4.4vw, 19px); font-weight: 500; line-height: 1.35; opacity: .92; text-wrap: balance; }
-.chip { font-family: 'Fredoka', var(--font); border: 2px solid var(--lav); border-radius: 999px; padding: 14px 24px; font-weight: 700; font-size: clamp(22px, 6.8vw, 32px); line-height: 1.2; box-shadow: 0 0 30px rgba(170,164,255,.35), inset 0 0 20px rgba(170,164,255,.15); text-wrap: balance; }
-/* ranked panel (list cards) */
-.panel { width: 100%; background: #212124; border-radius: 22px; overflow: hidden; text-align: right; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
-.panel .head { padding: 26px 18px 18px; text-align: center; background: radial-gradient(ellipse 85% 100% at 50% -35%, #ff7a66 0 28%, #7b5cff 48%, #48be8c 62%, transparent 78%); }
-.panel .head b { font-family: 'Fredoka', var(--font); display: block; color: var(--lime); font-size: clamp(24px, 7vw, 32px); font-weight: 700; text-wrap: balance; }
-.panel .row { display: flex; gap: 12px; align-items: baseline; padding: 13px 18px; border-top: 1px solid rgba(255,255,255,.08); }
-.panel .n { font-family: 'Unbounded', var(--font); font-weight: 600; font-size: 12px; opacity: .6; width: 14px; flex: none; }
-.panel .t { font-family: 'Unbounded', 'Fredoka', var(--font); flex: none; min-width: 62px; font-weight: 800; font-size: clamp(14px, 4.2vw, 18px); color: var(--coral); direction: ltr; text-align: right; }
-.panel .x { font-family: 'Fredoka', var(--font); font-weight: 600; font-size: clamp(15px, 4.4vw, 18px); line-height: 1.3; }
-.emo { font-family: system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; text-shadow: none; }
-
-.share { position: absolute; bottom: 16px; left: 16px; z-index: 5; background: var(--lav); color: #120d33; border: 0; border-radius: 99px; padding: 7px 14px; font: 600 13px 'Fredoka', system-ui, sans-serif; cursor: pointer; }
-.tools { display: flex; flex-direction: column; gap: 10px; width: min(300px, 90%); margin-top: 22px; }
-.btn { background: #fff; color: #120d33; border: 0; border-radius: 99px; padding: 13px 20px; font: 700 16px 'Fredoka', system-ui, sans-serif; cursor: pointer; }
-.btn.ghost { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.5); }
-.hint { position: absolute; bottom: 52px; left: 0; right: 0; text-align: center; font: 500 12px 'Fredoka', system-ui, sans-serif; opacity: .55; z-index: 3; }
-#busy { position: fixed; inset: 0; background: rgba(5,4,15,.85); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; z-index: 20; font: 600 18px 'Fredoka', system-ui, sans-serif; text-align: center; padding: 30px; }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#bars { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 3px; z-index: 6; }
+#bars i { flex: 1; height: 4px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 28%, transparent); overflow: hidden; }
+#bars b { display: block; height: 100%; width: 0; background: var(--ink); }
+#ui { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+#ui button { pointer-events: auto; }
+.share { position: absolute; bottom: 16px; left: 16px; background: var(--ink); color: var(--bg); border: 0; border-radius: 99px; padding: 8px 15px; font: 700 13px Rubik, system-ui, sans-serif; cursor: pointer; }
+.tools { position: absolute; left: 0; right: 0; bottom: 7%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.btn { width: min(300px, 82%); background: var(--ink); color: var(--bg); border: 0; border-radius: 99px; padding: 13px 20px; font: 700 16px Rubik, system-ui, sans-serif; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); border: 3px solid var(--ink); }
+.hint { position: absolute; bottom: 56px; left: 0; right: 0; text-align: center; font: 500 12px Rubik, system-ui, sans-serif; color: var(--ink); opacity: .7; }
+#busy { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; z-index: 20; font: 700 18px Rubik, system-ui, sans-serif; text-align: center; padding: 30px; }
 #busy.show { display: flex; }
 #busy canvas { max-height: 60vh; max-width: 80vw; border-radius: 14px; }
 </style>
 </head>
 <body>
-<div id="stage"><div id="bars"></div><div id="scene"></div></div>
-<div id="busy"></div>
+<div id="stage"><canvas id="cv"></canvas><div id="bars"></div><div id="ui"></div></div>
+<div id="busy"><canvas id="pv" width="270" height="480" hidden></canvas><div id="busyText"></div></div>
 <script>
 // ======== CHANGE ONLY THIS PART ========
 const NAME = 'דנה';
 const CARDS = [
   { type: 'cover', big: 'ה-2026 של דנה עם Claude', sub: 'הגרסה שחושפת אותך 🔥' },
+  { type: 'guess', kicker: 'נחשי', big: 'על מה שאלת אותי הכי הרבה השנה?', options: ['קריירה', 'מתכונים', 'מכונות קפה'], answer: 2, sub: 'לא קריירה. לא מתכונים. קפה. תמיד קפה.' },
+  { type: 'top', kicker: 'הטופ 5 שלך ל-2026', items: ['מכונות קפה ☕', 'מיילים לבעל הבית', 'רעיון לאפליקציה', 'הפיקוס 🌿', '"זה נורמלי ש..."'] },
   { type: 'list', kicker: 'השעון שלך', items: [
     ['09:00', 'תנסח לי מייל מנומס לבעל הבית'],
     ['15:00', 'תסכם לי מסמך שלא קראתי'],
     ['23:00', 'רעיון לאפליקציה שתשנה את העולם'],
     ['02:00', '"זה נורמלי ש..."'] ] },
   { type: 'big', kicker: 'הז׳אנר שלך', big: 'פרפקציוניסטית בהכחשה', sub: '"זה מושלם. רק עוד תיקון קטן."' },
-  { type: 'quote', kicker: 'הבקשה הכי מטורפת שלך השנה', big: 'תכתוב שיר פרידה לפיקוס שלי', sub: 'הפיקוס בסדר. השיר מרגש.' },
+  { type: 'quote', kicker: 'הבקשה הכי מטורפת שלך', big: 'תכתוב שיר פרידה לפיקוס שלי', sub: 'הפיקוס בסדר. השיר מרגש.' },
   { type: 'big', kicker: 'חקרת את זה יותר מדי', big: 'מכונות קפה', sub: 'שלושה חודשים של השוואות. עדיין שותה נס.' },
-  { type: 'big', kicker: 'פעמים ששאלת "אתה בטוח?"', big: '47', huge: true, sub: 'Claude היה בטוח. כל פעם.' },
+  { type: 'num', kicker: 'פעמים ששאלת "אתה בטוח?"', big: '47', sub: 'Claude היה בטוח. כל פעם.' },
+  { type: 'big', kicker: 'המילה שלך לשנה', big: '"רגע"', sub: 'בדרך כלל לפני "עוד שאלה קטנה".' },
   { type: 'quote', kicker: 'אמרת שתעשי. לא עשית.', big: 'מחר אני מתחילה ללמוד פייתון', sub: 'מחר הגיע תשע פעמים.' },
+  { type: 'big', kicker: 'הפרויקט שלא נגמר', big: 'אפליקציה לניהול משימות', sub: 'שלוש גרסאות. אפס משימות.' },
+  { type: 'big', kicker: 'הטוויסט בעלילה', big: 'מאקסל לשירה. באמצע מרץ.', sub: 'אף אחד לא ראה את זה בא.' },
+  { type: 'type', kicker: 'סוג המשתמשת שלך', big: 'החוקרת הלילית 🦉', sub: 'שואלת הכול. מחליטה כלום.', tags: ['סקרנית', 'לילית', 'פרפקציוניסטית', 'דחיינית'] },
   { type: 'big', kicker: 'האישיות שלך ב-3 מילים', big: 'חולמת. מתכננת. דוחה.' },
   { type: 'pill', kicker: 'הסטטוס שלך', big: 'במערכת יחסים עם רשימות To-Do', sub: 'זה מסובך.' },
-  { type: 'list', kicker: 'מכונת הזמן: התחזיות ל-2027', items: [
+  { type: 'list', kicker: 'התחזיות שלך ל-2027', items: [
     ['🚀', 'תפתחי סטארטאפ. בגוגל דוקס.'],
     ['☕', 'תשאלי שוב איזו מכונת קפה לקנות'],
     ['🙃', 'תגידי "זה הפרויקט האחרון". זה לא.'] ] },
-  { type: 'end', big: 'נתראה ב-2027 💜', sub: 'שתפו את הכרטיס הכי טוב עם #ClaudeWrappedבעברית' },
+  { type: 'summary', kicker: 'הסיכום שלך', big: 'ה-2026 של דנה', top: ['מכונות קפה', 'מיילים לבעל הבית', 'רעיון לאפליקציה'], items: [
+    ['הז׳אנר', 'פרפקציוניסטית בהכחשה'], ['הטיפוס', 'החוקרת הלילית'], ['המילה', '"רגע"'], ['השעה שלך', '02:00'] ] },
+  { type: 'end', big: 'נתראה ב-2027 💜', sub: 'שתפי את הכרטיס הכי טוב עם #ClaudeWrappedבעברית' },
 ];
 // ======== END ========
 
-const YEAR = 2026, TAG = '#ClaudeWrappedבעברית', DUR = 5500;
-const EMO = /(\p{Extended_Pictographic}️?)/u;
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const rich = s => String(s ?? '').split(EMO).map(p => EMO.test(p) ? `<span class="emo">${p}</span>` : p.split(/([A-Za-z0-9][A-Za-z0-9.\-+#:']*)/).map((q, k) => k % 2 ? `<span class="lat">${esc(q)}</span>` : esc(q)).join('')).join('');
-const st = d => `style="--d:${d}s"`;
-const isNum = c => c.huge || /^[\d.,%:+×x-]+$/.test(String(c.big || '').trim());
-// which background each card gets: rays, arcs or a panel (same in the page, the images and the video)
-const look = (c, i) => c.type === 'list' ? 'panel' : (c.type === 'cover' || c.type === 'pill' || isNum(c)) ? 'rays' : 'arcs';
-const STAR = `<svg class="star" viewBox="0 0 40 40"><g stroke="#2f6bff" stroke-width="4" stroke-linecap="round">${[0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5].map(a => `<line x1="20" y1="3" x2="20" y2="37" transform="rotate(${a} 20 20)"/>`).join('')}</g></svg>`;
+const YEAR = 2026, TAG = '#ClaudeWrappedבעברית';
+// colour worlds: background, text, accent (always readable on the background), two shape colours
+const PAL = [
+  { bg: '#0e0e10', ink: '#ffffff', acc: '#3ddc84', s1: '#3ddc84', s2: '#ff4fa3' },
+  { bg: '#c8f53c', ink: '#0d0d0d', acc: '#2d46ff', s1: '#2d46ff', s2: '#ff4fa3' },
+  { bg: '#2d46ff', ink: '#ffffff', acc: '#c8f53c', s1: '#c8f53c', s2: '#ff7a66' },
+  { bg: '#ff4fa3', ink: '#1a0010', acc: '#ffffff', s1: '#ffd400', s2: '#3d1cff' },
+  { bg: '#ff6a2b', ink: '#1a0800', acc: '#ffffff', s1: '#2d46ff', s2: '#ffd400' },
+  { bg: '#7b2bff', ink: '#ffffff', acc: '#ffd400', s1: '#ffd400', s2: '#ff4fa3' },
+  { bg: '#ffd400', ink: '#120f00', acc: '#7b2bff', s1: '#7b2bff', s2: '#ff4fa3' },
+];
+const DECOS = ['rings', 'stripes', 'blobs', 'wave', 'marquee', 'grid'];
+const kind = c => (c.type === 'num' || (c.type === 'big' && (c.huge || /^[\d.,%:+×x\s-]+$/.test(String(c.big || '').trim())))) ? 'num' : (c.type || 'big');
+const palOf = i => PAL[i % PAL.length];
+const decoOf = (c, i) => ({ cover: 'marquee', num: 'burst', summary: 'grid', end: 'confetti', type: 'burst' }[kind(c)] || DECOS[i % DECOS.length]);
+const DUR = c => ({ guess: 9000, top: 7500, summary: 9000, list: 7000, type: 6500 }[kind(c)] || 5500);   // ms on the page
+const VDUR = c => ({ guess: 5.2, top: 4.6, summary: 5, list: 4.4, end: 3.5 }[kind(c)] || 3.4);         // s in the video
 
-function bg(c, i) {
-  const l = look(c, i);
-  if (l === 'rays') return `<div class="rays"></div>`;
-  if (l === 'panel') return `<div class="arcs top warm" style="height:30%"></div>`;
-  return `<div class="arcs top${i % 2 ? ' warm' : ''}"></div><div class="arcs bot${i % 2 ? '' : ' warm'}"></div>`;
+// ---------- drawing helpers ----------
+const FONT = (w, px) => `${w} ${px}px Rubik, system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif`;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const back = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const lay = (W, H, story) => ({ W, H, story, top: story ? H * .14 : H * .1, bot: story ? H * .85 : H * .9 });
+const STORY = lay(1080, 1920, true), POST = lay(1080, 1350, false);
+
+function wrap(x, text, maxW) {
+  const words = String(text).split(/\s+/).filter(Boolean), lines = []; let line = '';
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (line && x.measureText(t).width > maxW) { lines.push(line); line = w; } else line = t; }
+  if (line) lines.push(line); return lines;
 }
-function html(c, i) {
-  if (c.type === 'list') return `
-    <div class="panel" ${st(.15)}><div class="head"><b>${rich(c.kicker)}</b></div>
-    ${c.items.slice(0, 4).map(([t, x], k) => `<div class="row"><span class="n">${k + 1}</span><span class="t">${rich(t)}</span><span class="x">${rich(x)}</span></div>`).join('')}</div>`;
-  if (c.type === 'pill') return `
-    <div class="kicker" ${st(.1)}>${rich(c.kicker)}</div>
-    <div class="chip" ${st(.3)}>${rich(c.big)}</div>
-    ${c.sub ? `<div class="limeline" ${st(.6)}>${rich(c.sub)}</div>` : ''}`;
-  if (c.type === 'cover' || c.type === 'end') return `
-    <div class="big" ${st(.15)} style="--d:.15s;font-size:clamp(38px,11.5vw,60px)">${rich(c.big)}</div>
-    <div class="limeline" ${st(.45)}>${rich(c.sub)}</div>
-    ${c.type === 'end' ? `<div class="tools" ${st(.7)}>
+function fit(x, text, weight, size, maxW, maxLines) {
+  for (let s = size; s >= 28; s -= 4) { x.font = FONT(weight, s); const L = wrap(x, text, maxW); if (L.length <= maxLines && L.every(l => x.measureText(l).width <= maxW)) return { s, L }; }
+  x.font = FONT(weight, 28); return { s: 28, L: wrap(x, text, maxW) };
+}
+const rr = (x, X, Y, w, h, r) => { x.beginPath(); x.roundRect(X, Y, w, h, r); };
+const rnd = k => { const s = Math.sin(k * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+// moving shapes behind the text, kept mostly to the edges
+function deco(x, L, c, i, t, P) {
+  const { W, H } = L, d = decoOf(c, i);
+  x.save();
+  if (d === 'burst') {
+    const cy = (L.top + L.bot) / 2, star = (R, n, rot, col) => { x.save(); x.translate(W / 2, cy); x.rotate(rot); x.fillStyle = col; x.beginPath(); for (let k = 0; k < n * 2; k++) { const r = k % 2 ? R * .74 : R, a = k * Math.PI / n; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.fill(); x.restore(); };
+    star(W * .66, 18, t * .18, P.s1); star(W * .4, 12, -t * .3, P.s2);
+  } else if (d === 'rings') {
+    x.lineWidth = 30;
+    [[W * 1.02, H * .1, 1], [-W * .02, H * .92, -1]].forEach(([cx, cy, dir]) => {
+      for (let k = 0; k < 6; k++) { const r = 70 + k * 85 + ((t * 45 * dir) % 85 + 85) % 85; x.strokeStyle = k % 2 ? P.s2 : P.s1; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke(); }
+    });
+  } else if (d === 'stripes') {
+    [[H * .07, -.14, 1], [H * .93, -.14, -1]].forEach(([y0, rot, dir]) => {
+      x.save(); x.translate(W / 2, y0); x.rotate(rot);
+      for (let k = 0; k < 3; k++) { x.fillStyle = k % 2 ? P.s2 : P.s1; const off = ((t * 160 * dir * (k % 2 ? -1 : 1)) % 300 + 300) % 300; for (let s = -W - 300 + off; s < W; s += 300) { rr(x, s, -75 + k * 52, 230, 40, 20); x.fill(); } }
+      x.restore();
+    });
+  } else if (d === 'blobs') {
+    [[W * .08, H * .1, 250, P.s1, 0], [W * 1.02, H * .5, 190, P.s2, 1], [W * .25, H * .97, 280, P.s1, 2], [W * .95, H * .92, 120, P.s2, 3]].forEach(([bx, by, r, col, k]) => {
+      x.fillStyle = col; x.beginPath(); x.arc(bx + Math.sin(t * .7 + k) * 50, by + Math.cos(t * .6 + k * 2) * 40, r, 0, Math.PI * 2); x.fill();
+    });
+  } else if (d === 'wave') {
+    x.lineWidth = 26; x.lineCap = 'round';
+    [H * .08, H * .92].forEach((y0, side) => { for (let k = 0; k < 3; k++) {
+      x.strokeStyle = [P.s1, P.s2, P.s1][k]; x.beginPath();
+      for (let X = -20; X <= W + 20; X += 20) { const Y = y0 + (side ? -1 : 1) * k * 46 + Math.sin(X / W * Math.PI * 3 + t * 2.2 + k) * 26; X < 0 ? x.moveTo(X, Y) : x.lineTo(X, Y); }
+      x.stroke(); } });
+  } else if (d === 'marquee') {
+    const word = (kind(c) === 'cover' ? NAME : 'WRAPPED') + '  ✶  ' + YEAR + '  ✶  ';
+    x.font = FONT(900, 150); x.lineWidth = 3; x.direction = 'ltr'; x.textAlign = 'left'; x.textBaseline = 'middle';
+    const w = x.measureText(word).width;
+    [H * .07, H * .19, H * .81, H * .93].forEach((y, k) => {
+      const off = ((t * 90 * (k % 2 ? 1 : -1)) % w + w) % w - w;
+      x.globalAlpha = .3; x.strokeStyle = k % 2 ? P.s2 : P.s1;
+      for (let X = off; X < W; X += w) x.strokeText(word, X, y);
+    });
+  } else if (d === 'grid') {
+    x.fillStyle = P.ink; x.globalAlpha = .13;
+    for (let y = 30; y < H; y += 60) for (let X = 30; X < W; X += 60) { x.beginPath(); x.arc(X, y, 5 + 2 * Math.sin(t * 2 + (X + y) / 160), 0, Math.PI * 2); x.fill(); }
+  } else if (d === 'confetti') {
+    const cols = [P.s1, P.s2, P.ink];
+    for (let k = 0; k < 70; k++) {
+      const sp = 140 + rnd(k) * 220, X = rnd(k + 7) * W + Math.sin(t * 1.5 + k) * 30, Y = ((rnd(k + 3) * (H + 120) + t * sp) % (H + 120)) - 60;
+      x.save(); x.translate(X, Y); x.rotate(t * (1 + rnd(k + 9) * 3) + k); x.fillStyle = cols[k % 3]; x.fillRect(-9, -17, 18, 34); x.restore();
+    }
+  }
+  x.restore();
+}
+
+// card content as stacked blocks; measured once (MEAS), drawn every frame on any canvas
+const MEAS = document.createElement('canvas').getContext('2d');
+const CACHE = new Map();
+function blocksFor(i, L) { const k = i + '|' + Math.round(L.H); if (!CACHE.has(k)) CACHE.set(k, build(CARDS[i], i, L)); return CACHE.get(k); }
+
+function build(c, i, L) {
+  const x = MEAS, P = palOf(i), W = L.W, R = W - 80, maxW = W - 160, B = [], K = kind(c);
+  const T = (s, o = {}) => {
+    if (!s) return;
+    const w = o.w || 900, { s: px, L: lines } = fit(x, s, w, o.size || 120, o.maxW || maxW, o.lines || 3);
+    const lh = px * (o.lh || 1.06), gap = o.gap ?? 24;
+    B.push({ h: gap + lines.length * lh, at: o.at, draw(x, y, t, d) {
+      x.font = FONT(w, px); x.textAlign = 'center'; x.direction = 'rtl'; x.lineJoin = 'round';
+      lines.forEach((l, j) => {
+        const a = clamp((t - d - j * .08) / .45); if (a <= 0) return;
+        x.save(); x.globalAlpha = clamp(a * 2.5); x.translate(W / 2, y + gap + j * lh + px * .8 + (1 - back(a)) * 70);
+        if (o.tilt) x.rotate(o.tilt);
+        if (o.sticker !== 0) { x.lineWidth = px * (o.sticker ? .2 : .16); x.strokeStyle = P.bg; x.strokeText(l, 0, 0); }   // a sticker outline keeps text readable over the shapes
+        x.fillStyle = o.color || P.ink; x.fillText(l, 0, 0); x.restore();
+      });
+    } });
+  };
+  const SPACE = h => B.push({ h, draw() {} });
+  const PILL = s => {
+    if (!s) return;
+    const { s: px, L: lines } = fit(x, s, 700, 46, maxW - 80, 2), lh = px * 1.2;
+    x.font = FONT(700, px); const w = Math.max(...lines.map(l => x.measureText(l).width)) + 76, h = lines.length * lh + 36;
+    B.push({ h: h + 8, draw(x, y, t, d) {
+      const a = clamp((t - d) / .4); if (a <= 0) return; const e = back(a);
+      x.save(); x.translate(W / 2, y + h / 2); x.scale(e, e); x.fillStyle = P.ink; rr(x, -w / 2, -h / 2, w, h, Math.min(h / 2, 40)); x.fill();
+      x.font = FONT(700, px); x.fillStyle = P.bg; x.textAlign = 'center'; x.direction = 'rtl'; x.textBaseline = 'middle';
+      lines.forEach((l, j) => x.fillText(l, 0, (j - (lines.length - 1) / 2) * lh + 2)); x.restore();
+    } });
+  };
+  const NUM = s => {
+    const str = String(s).trim(), m = str.match(/^(\D*?)(\d[\d,]*)(\D*)$/), { s: px } = fit(x, str, 900, 440, maxW, 1), h = px * .92;
+    B.push({ h: h + 30, draw(x, y, t, d) {
+      const a = clamp((t - d) / .35); if (a <= 0) return; const p = easeOut(clamp((t - d) / 1.4));
+      let txt = str; if (m) { const v = Math.round(+m[2].replace(/,/g, '') * p); txt = m[1] + (m[2].includes(',') ? v.toLocaleString('en-US') : v) + m[3]; }
+      x.save(); x.translate(W / 2, y + 30 + h / 2); x.scale(back(a), back(a)); x.font = FONT(900, px); x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'ltr'; x.lineJoin = 'round';
+      x.lineWidth = px * .1; x.strokeStyle = P.bg; x.strokeText(txt, 0, 0); x.fillStyle = P.ink; x.fillText(txt, 0, 0); x.restore();
+    } });
+  };
+  const slideIn = (x, t, d) => { const a = clamp((t - d) / .45); if (a <= 0) return false; x.globalAlpha = clamp(a * 2); x.translate((1 - back(a)) * -160, 0); return true; };
+  const ROWS = items => items.slice(0, 4).forEach(([lab, s], k) => {
+    x.font = FONT(900, 40); const lw = Math.max(150, x.measureText(lab).width + 50), r = fit(x, s, 700, 54, maxW - lw - 30, 3), lh = r.s * 1.18;
+    const h = Math.max(r.L.length * lh, 76) + 38;
+    B.push({ h, draw(x, y, t, d) {
+      x.save(); if (!slideIn(x, t, d)) return x.restore();
+      if (k) { x.save(); x.globalAlpha *= .25; x.fillStyle = P.ink; x.fillRect(80, y, maxW, 3); x.restore(); }
+      const py = y + 19; x.fillStyle = P.ink; rr(x, R - lw, py, lw, 76, 38); x.fill();
+      x.fillStyle = P.bg; x.font = FONT(900, 40); x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'ltr'; x.fillText(lab, R - lw / 2, py + 40);
+      x.fillStyle = P.ink; x.font = FONT(700, r.s); x.textAlign = 'right'; x.textBaseline = 'alphabetic'; x.direction = 'rtl';
+      const ty = py + 38 - (r.L.length * lh) / 2 + r.s * .82; r.L.forEach((l, j) => x.fillText(l, R - lw - 28, ty + j * lh));
+      x.restore();
+    } });
+  });
+  const TOP = items => items.slice(0, 5).forEach((s, k) => {
+    const first = k === 0, rs = first ? 150 : 96, r = fit(x, s, 900, first ? 80 : 60, maxW - 150, 2), lh = r.s * 1.08;
+    const h = Math.max(rs * .9, r.L.length * lh) + (first ? 36 : 20);
+    B.push({ h, draw(x, y, t, d) {
+      x.save(); if (!slideIn(x, t, d)) return x.restore();
+      x.textAlign = 'right'; x.direction = 'ltr'; x.lineJoin = 'round'; x.font = FONT(900, rs);
+      const base = y + h / 2 + rs * .34; x.lineWidth = rs * .12; x.strokeStyle = P.bg; x.strokeText(String(k + 1), R, base); x.fillStyle = P.acc; x.fillText(String(k + 1), R, base);
+      x.direction = 'rtl'; x.font = FONT(900, r.s); x.fillStyle = P.ink; x.lineWidth = r.s * .18;
+      const ty = y + h / 2 - (r.L.length * lh) / 2 + r.s * .8; r.L.forEach((l, j) => { x.strokeText(l, R - 140, ty + j * lh); x.fillText(l, R - 140, ty + j * lh); });
+      x.restore();
+    } });
+  });
+  const CHIP = s => {
+    const r = fit(x, s, 900, 78, maxW - 140, 3), lh = r.s * 1.12; x.font = FONT(900, r.s);
+    const w = Math.min(maxW + 40, Math.max(...r.L.map(l => x.measureText(l).width)) + 130), h = r.L.length * lh + 80;
+    B.push({ h: h + 60, draw(x, y, t, d) {
+      const a = clamp((t - d) / .45); if (a <= 0) return;
+      x.save(); x.translate(W / 2, y + 30 + h / 2); x.rotate(-.05); x.scale(back(a), back(a));
+      x.fillStyle = P.ink; rr(x, -w / 2, -h / 2, w, h, Math.min(h / 2, 80)); x.fill();
+      x.fillStyle = P.bg; x.font = FONT(900, r.s); x.textAlign = 'center'; x.direction = 'rtl'; x.textBaseline = 'middle';
+      r.L.forEach((l, j) => x.fillText(l, 0, (j - (r.L.length - 1) / 2) * lh + 3)); x.restore();
+    } });
+  };
+  const TAGS = arr => {
+    if (!arr?.length) return;
+    x.font = FONT(700, 42); const its = arr.slice(0, 5).map(s => ({ s, w: x.measureText(s).width + 64 })), rows = [[]]; let rw = 0;
+    its.forEach(it => { if (rw + it.w > maxW && rows.at(-1).length) { rows.push([]); rw = 0; } rows.at(-1).push(it); rw += it.w + 18; });
+    const ch = 80;
+    B.push({ h: 36 + rows.length * (ch + 18), draw(x, y, t, d) {
+      let n = 0;
+      rows.forEach((row, ri) => {
+        let cx = W / 2 + (row.reduce((a, it) => a + it.w, 0) + (row.length - 1) * 18) / 2;
+        row.forEach(it => {
+          cx -= it.w; const a = clamp((t - d - n++ * .12) / .35);
+          if (a > 0) { x.save(); x.translate(cx + it.w / 2, y + 36 + ri * (ch + 18) + ch / 2); x.scale(back(a), back(a));
+            x.lineWidth = 5; x.strokeStyle = P.ink; rr(x, -it.w / 2, -ch / 2, it.w, ch, ch / 2); x.stroke();
+            x.fillStyle = P.ink; x.font = FONT(700, 42); x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillText(it.s, 0, 3); x.restore(); }
+          cx -= 18;
+        });
+      });
+    } });
+  };
+  const OPTS = (opts, ans) => opts.slice(0, 3).forEach((s, k) => {
+    const r = fit(x, s, 700, 58, maxW - 140, 2), lh = r.s * 1.15, h = r.L.length * lh + 56, bw = maxW - 20;
+    B.push({ h: h + 22, draw(x, y, t, d, S) {
+      const by = y + 11, bx = (W - bw) / 2;
+      if (S.hits) { const m = x.getTransform(), p1 = m.transformPoint({ x: bx, y: by }), p2 = m.transformPoint({ x: bx + bw, y: by + h }); S.hits[k] = [p1.x, p1.y, p2.x, p2.y]; }
+      const a = clamp((t - d) / .4); if (a <= 0) return;
+      const rv = clamp((t - (S.revealAt ?? 0)) / .45), ok = k === ans, wrong = S.pick === k && !ok, pop = ok ? 1 + .08 * Math.sin(rv * Math.PI) : 1;
+      x.save(); const base = clamp(a * 2) * (ok ? 1 : 1 - .6 * rv); x.translate(W / 2, by + h / 2); x.scale(back(a) * pop, back(a) * pop);
+      rr(x, -bw / 2, -h / 2, bw, h, Math.min(h / 2, 50));
+      if (ok && rv > 0) { x.globalAlpha = base * rv; x.fillStyle = P.ink; x.fill(); }
+      x.globalAlpha = base; x.lineWidth = 7; x.strokeStyle = P.ink; x.stroke();
+      x.fillStyle = ok && rv > .5 ? P.bg : P.ink; x.font = FONT(700, r.s); x.textAlign = 'center'; x.direction = 'rtl'; x.textBaseline = 'middle';
+      r.L.forEach((l, j) => x.fillText((j === 0 && rv > .5 ? (ok ? '✓ ' : wrong ? '✗ ' : '') : '') + l, 0, (j - (r.L.length - 1) / 2) * lh + 3));
+      x.restore();
+    } });
+  });
+  const SUMMARY = () => {
+    PILL(c.kicker || `ה-${YEAR} שלך`);
+    T(c.big || `ה-${YEAR} של ${NAME}`, { size: 100, lines: 2, sticker: 1, gap: 22 });
+    const tops = (c.top || []).slice(0, 5).map((s, k) => fit(x, `${k + 1}. ${s}`, 900, 50, maxW - 90, 1));
+    if (tops.length) {
+      const lh = 68, h = 96 + tops.length * lh;
+      B.push({ h: h + 26, draw(x, y, t, d) {
+        x.save(); if (!slideIn(x, t, d)) return x.restore(); const by = y + 26, al = x.globalAlpha;
+        x.globalAlpha = al * .14; x.fillStyle = P.ink; rr(x, 80, by, maxW, h, 36); x.fill(); x.globalAlpha = al;
+        x.textAlign = 'right'; x.direction = 'rtl'; x.fillStyle = P.ink; x.font = FONT(700, 36); x.globalAlpha = al * .75; x.fillText('הטופ שלך', R - 40, by + 58); x.globalAlpha = al;
+        tops.forEach((f, k) => { x.font = FONT(900, f.s); x.fillText(f.L[0], R - 40, by + 74 + (k + 1) * lh - 12); });
+        x.restore();
+      } });
+    }
+    const its = (c.items || []).slice(0, 4), cw = (maxW - 20) / 2;
+    for (let r0 = 0; r0 < its.length; r0 += 2) {
+      const pair = its.slice(r0, r0 + 2).map(([lab, v]) => ({ lab, v: fit(x, v, 900, 52, cw - 56, 2) }));
+      const ch = Math.max(...pair.map(p => p.v.L.length * p.v.s * 1.1)) + 104;
+      B.push({ h: ch + 20, draw(x, y, t, d) {
+        x.save(); if (!slideIn(x, t, d)) return x.restore(); const al = x.globalAlpha;
+        pair.forEach((p, j) => {
+          const bx = R - (j + 1) * cw - j * 20, by = y + 20;
+          x.globalAlpha = al * .14; x.fillStyle = P.ink; rr(x, bx, by, cw, ch, 32); x.fill(); x.globalAlpha = al;
+          x.textAlign = 'right'; x.direction = 'rtl'; x.font = FONT(500, 34); x.globalAlpha = al * .75; x.fillText(p.lab, bx + cw - 30, by + 54); x.globalAlpha = al;
+          x.font = FONT(900, p.v.s); p.v.L.forEach((l, k) => x.fillText(l, bx + cw - 30, by + 72 + p.v.s * .92 + k * p.v.s * 1.1));
+        });
+        x.restore();
+      } });
+    }
+  };
+
+  switch (K) {
+    case 'cover': T(c.big, { size: 150, lines: 4, sticker: 1, gap: 0 }); T(c.sub, { size: 62, w: 700, color: P.acc, gap: 40 }); break;
+    case 'end': T(c.big, { size: 140, lines: 3, sticker: 1, gap: 0 }); T(c.sub, { size: 56, w: 700, color: P.acc, gap: 40 }); break;
+    case 'num': PILL(c.kicker); NUM(c.big); T(c.sub, { size: 64, w: 700, color: P.acc, gap: 20 }); break;
+    case 'quote': PILL(c.kicker); T(`״${c.big}״`, { size: 120, lines: 4, sticker: 1, gap: 40 }); T(c.sub, { size: 56, w: 700, gap: 34 }); break;
+    case 'pill': PILL(c.kicker); CHIP(c.big); T(c.sub, { size: 64, w: 700, color: P.acc, gap: 10 }); break;
+    case 'list': PILL(c.kicker); SPACE(36); ROWS(c.items || []); break;
+    case 'top': PILL(c.kicker); SPACE(36); TOP(c.items || []); break;
+    case 'guess': PILL(c.kicker || 'נחשו'); T(c.big, { size: 100, lines: 4, sticker: 1, gap: 34 }); SPACE(26); OPTS(c.options || [], c.answer ?? 0);
+      T(c.sub, { size: 54, w: 700, gap: 30, at: S => (S.revealAt ?? 0) + .5 }); break;
+    case 'type': PILL(c.kicker); T(c.big, { size: 132, lines: 3, sticker: 1, tilt: -.04, gap: 40 }); T(c.sub, { size: 58, w: 700, color: P.acc, gap: 26 }); TAGS(c.tags); break;
+    case 'summary': SUMMARY(); break;
+    default: PILL(c.kicker); T(c.big, { size: 144, lines: 4, sticker: 1, gap: 40, tilt: i % 2 ? -.03 : 0 }); T(c.sub, { size: 56, w: 700, gap: 34 });
+  }
+  return B;
+}
+
+function brand(x, L, P) {
+  const y = L.story ? 136 : 66;
+  x.save(); x.fillStyle = P.ink; x.globalAlpha = .85; x.font = FONT(700, 34); x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'ltr';
+  const label = `Claude Wrapped ${YEAR}`, w = x.measureText(label).width; x.fillText(label, L.W / 2 + 26, y);
+  x.translate(L.W / 2 - w / 2 - 8, y); x.strokeStyle = P.ink; x.lineWidth = 5; x.lineCap = 'round';
+  for (let k = 0; k < 6; k++) { x.rotate(Math.PI / 6); x.beginPath(); x.moveTo(0, -17); x.lineTo(0, 17); x.stroke(); }
+  x.restore();
+}
+
+// S: { web, prev (previous card's colour, for the wipe), revealAt, pick, hits }
+function drawCard(x, L, i, t = 99, S = {}) {
+  const c = CARDS[i], P = palOf(i), { W, H } = L;
+  x.save();
+  x.fillStyle = P.bg; x.fillRect(0, 0, W, H);
+  deco(x, L, c, i, t, P);
+  if (S.prev && t < .45) { const r = easeOut(t / .45) * Math.hypot(W, H) * .55; x.fillStyle = S.prev; x.beginPath(); x.rect(0, 0, W, H); x.arc(W / 2, H / 2, Math.max(1, r), 0, Math.PI * 2, true); x.fill(); }
+  brand(x, L, P);
+  const B = blocksFor(i, L), top = L.top, bot = S.web && kind(c) === 'end' ? H * .58 : L.bot;
+  const total = B.reduce((a, b) => a + b.h, 0), sc = Math.min(1, (bot - top) / total);
+  x.save(); if (sc < 1) { x.translate(W / 2, top); x.scale(sc, sc); x.translate(-W / 2, -top); }
+  let y = sc < 1 ? top : top + (bot - top - total) / 2;
+  B.forEach((b, k) => { const d = typeof b.at === 'function' ? b.at(S) : b.at ?? (.3 + k * .18); b.draw(x, y, t, d, S); y += b.h; });
+  x.restore();
+  if (!S.web) {
+    if (L.story) { const n = CARDS.length, gw = (W - 80 - (n - 1) * 6) / n; for (let k = 0; k < n; k++) { x.fillStyle = P.ink; x.globalAlpha = k <= i ? 1 : .28; rr(x, 40 + k * (gw + 6), 50, gw, 8, 4); x.fill(); } x.globalAlpha = 1; }
+    x.fillStyle = P.ink; x.globalAlpha = .7; x.font = FONT(700, L.story ? 30 : 26); x.textAlign = 'center'; x.direction = 'rtl';
+    x.fillText(`Claude Wrapped בעברית · ${YEAR} · ${TAG}`, W / 2, H - (L.story ? 110 : 44));
+  }
+  x.restore();
+}
+
+// ---------- the story player ----------
+const stage = document.getElementById('stage'), cv = document.getElementById('cv'), ctx = cv.getContext('2d'), bars = document.getElementById('bars'), ui = document.getElementById('ui');
+bars.innerHTML = CARDS.map(() => '<i><b></b></i>').join('');
+let WL, cur = 0, t0 = 0, paused = false, pausedAt = 0, busy = false, S = { web: true };
+function sizeCanvas() { const r = stage.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); WL = lay(1080, 1080 * r.height / r.width, true); }
+const cardT = () => ((paused ? pausedAt : performance.now()) - t0) / 1000;
+const durOf = i => kind(CARDS[i]) === 'guess' ? Math.max(DUR(CARDS[i]), (S.revealAt + 4) * 1000) : DUR(CARDS[i]);
+
+function show(i) {
+  const prev = cur; cur = Math.max(0, Math.min(CARDS.length - 1, i));
+  const c = CARDS[cur], P = palOf(cur);
+  S = { web: true, prev: prev !== cur ? palOf(prev).bg : null, revealAt: kind(c) === 'guess' ? 4.6 : 0, pick: null, hits: [] };
+  stage.style.setProperty('--ink', P.ink); stage.style.setProperty('--bg', P.bg);
+  ui.innerHTML = (kind(c) !== 'end' ? '<button class="share" data-act="story">לסטורי 📲</button>' : `<div class="tools">
       <button class="btn" data-act="stories">כל הכרטיסים לסטורי 📲</button>
       <button class="btn ghost" data-act="carousel">קרוסלה לפיד 🖼️</button>
       <button class="btn ghost" data-act="video">סרטון לרילס 🎬</button>
-      <button class="btn ghost" data-act="again">מההתחלה ↺</button></div>` : ''}`;
-  if (isNum(c)) return `
-    ${c.kicker ? `<div class="kicker" ${st(.1)}>${rich(c.kicker)}</div>` : ''}
-    <div class="num" ${st(.25)}>${esc(c.big)}</div>
-    ${c.sub ? `<div class="limeline" ${st(.5)}>${rich(c.sub)}</div>` : ''}`;
-  const q = c.type === 'quote';
-  return `
-    ${c.kicker ? `<div class="kicker" ${st(.1)}>${rich(c.kicker)}</div>` : ''}
-    <div class="big" ${st(.3)}>${q ? '״' : ''}${rich(c.big)}${q ? '״' : ''}</div>
-    ${c.sub ? `<div class="sub" ${st(.6)}>${rich(c.sub)}</div>` : ''}`;
-}
-
-const scene = document.getElementById('scene'), bars = document.getElementById('bars'), stage = document.getElementById('stage');
-bars.innerHTML = CARDS.map(() => '<i><b></b></i>').join('');
-let cur = 0, t0 = 0, paused = false, pausedAt = 0, busy = false;
-
-function show(i) {
-  cur = Math.max(0, Math.min(CARDS.length - 1, i));
-  const c = CARDS[cur], l = look(c, cur);
-  scene.innerHTML = `<div class="scene ${c.type} ${l === 'rays' ? '' : 'gray'} on"><canvas class="bgc" width="1080" height="1920"></canvas><div class="card">${html(c, cur)}</div>
-    ${c.type !== 'end' ? '<button class="share" data-act="story">לסטורי 📲</button>' : ''}
-    ${cur === 0 ? '<div class="hint">הקשה = הבא · צד ימין = אחורה · לחיצה ארוכה = עצירה</div>' : ''}</div>`;
-  drawBg(scene.querySelector('.bgc').getContext('2d'), 'story', c, cur, 0); // same background as the exported images
+      <button class="btn ghost" data-act="again">מההתחלה ↺</button></div>`)
+    + (cur === 0 ? '<div class="hint">הקשה = הבא · צד ימין = אחורה · לחיצה ארוכה = עצירה</div>' : '');
   [...bars.children].forEach((b, k) => b.firstChild.style.width = k < cur ? '100%' : '0');
   t0 = performance.now(); paused = false;
 }
-function tick(now) {
-  if (!paused && !busy) {
-    const p = Math.min(1, (now - t0) / DUR);
+function tick() {
+  if (!busy) {
+    const t = cardT();
+    ctx.setTransform(cv.width / 1080, 0, 0, cv.width / 1080, 0, 0);
+    drawCard(ctx, WL, cur, t, S);
+    const p = Math.min(1, t * 1000 / durOf(cur));
     bars.children[cur].firstChild.style.width = (cur === CARDS.length - 1 ? 1 : p) * 100 + '%';
-    if (p >= 1 && cur < CARDS.length - 1) show(cur + 1);
+    if (!paused && p >= 1 && cur < CARDS.length - 1) show(cur + 1);
   }
   requestAnimationFrame(tick);
 }
 
-// tap: right third = back, anywhere else = next. Hold = pause. Buttons do their own thing.
+// tap: right third = back, anywhere else = next. On a "guess" card, the first tap picks an answer. Hold = pause.
 let holdTimer;
 stage.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; holdTimer = setTimeout(() => { paused = true; pausedAt = performance.now(); }, 220); });
 stage.addEventListener('pointerup', e => {
@@ -183,6 +405,11 @@ stage.addEventListener('pointerup', e => {
   if (b) return act(b.dataset.act);
   if (paused) { paused = false; t0 += performance.now() - pausedAt; return; }
   const r = stage.getBoundingClientRect();
+  if (kind(CARDS[cur]) === 'guess' && cardT() < S.revealAt) {
+    const px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height;
+    const k = S.hits.findIndex(h => h && px >= h[0] && px <= h[2] && py >= h[1] && py <= h[3]);
+    S.pick = k >= 0 ? k : null; S.revealAt = cardT(); navigator.vibrate?.(25); return;
+  }
   (e.clientX - r.left) > r.width * .7 ? show(cur - 1) : show(cur + 1);
 });
 addEventListener('keydown', e => {
@@ -191,140 +418,16 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') show(cur - 1);
   if (e.key === 'p') { paused = !paused; if (paused) pausedAt = performance.now(); else t0 += performance.now() - pausedAt; }
 });
-addEventListener('resize', () => show(cur));
+addEventListener('resize', sizeCanvas);
 
 // =====================================================================
-// Export: the same cards drawn on a canvas, as images (story 9:16, post 4:5) and as a video.
+// Export: story images (9:16), carousel images (4:5) and a video, all drawn by drawCard
 // =====================================================================
-const F = { story: { W: 1080, H: 1920, top: 300, bot: 1560 }, post: { W: 1080, H: 1350, top: 170, bot: 1180 } };
-const COL = { navy: '#0d0a24', gray: '#161618', lav: '#aaa4ff', lime: '#c8f53c', coral: '#ff7a66', blue: '#2f6bff', violet: '#7b5cff', green: '#48be8c' };
-const fontOf = (w, px, lat) => `${w} ${px}px ${lat ? 'Unbounded, ' : ''}Fredoka, system-ui, sans-serif`;
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const ease = t => 1 - Math.pow(1 - t, 3);
-
-function wrap(x, text, maxW) {
-  const words = String(text).split(/\s+/).filter(Boolean), lines = []; let line = '';
-  for (const w of words) { const t = line ? line + ' ' + w : w; if (line && x.measureText(t).width > maxW) { lines.push(line); line = w; } else line = t; }
-  if (line) lines.push(line); return lines;
-}
-function fit(x, text, weight, size, maxW, maxLines, lat) {
-  for (let s = size; s >= 28; s -= 4) { x.font = fontOf(weight, s, lat); const L = wrap(x, text, maxW); if (L.length <= maxLines && L.every(l => x.measureText(l).width <= maxW)) return { s, L }; }
-  x.font = fontOf(weight, 28, lat); return { s: 28, L: wrap(x, text, maxW) };
-}
-
-function drawBg(x, f, c, i, t) {
-  const { W, H } = F[f], l = look(c, i);
-  x.fillStyle = l === 'rays' ? COL.navy : COL.gray; x.fillRect(0, 0, W, H);
-  if (l === 'rays') {
-    const cx = W / 2, cy = H * .52, r0 = Math.min(W, H) * .3, r1 = Math.hypot(W, H);
-    for (let k = 0; k < 72; k++) {
-      const a = (k / 72) * Math.PI * 2 + t * .02;
-      x.strokeStyle = k % 2 ? 'rgba(130,200,160,.32)' : 'rgba(150,140,255,.55)'; x.lineWidth = k % 2 ? 2 : 3;
-      x.beginPath(); x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); x.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.stroke();
-    }
-    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r0 * 1.4); g.addColorStop(0, COL.navy); g.addColorStop(.6, COL.navy); g.addColorStop(1, 'rgba(13,10,36,0)');
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
-  } else {
-    const arcs = (cy, warm, dir) => {
-      const cols = warm ? [COL.coral, COL.violet, COL.green] : [COL.violet, COL.green, COL.violet];
-      for (let k = 0; k < 9; k++) {
-        const r = H * .62 + k * 30 + Math.sin(t * 1.2 + k) * 4;
-        x.save(); x.globalAlpha = .75 - k * .07; x.strokeStyle = cols[k % 3]; x.lineWidth = 12; x.shadowColor = cols[k % 3]; x.shadowBlur = 24;
-        x.beginPath(); x.ellipse(W / 2, cy, r * 1.25, r, 0, 0, Math.PI * 2); x.stroke(); x.restore();
-      }
-      const g = x.createLinearGradient(0, dir > 0 ? 0 : H, 0, dir > 0 ? H * .45 : H * .55);
-      g.addColorStop(0, 'rgba(22,22,24,0)'); g.addColorStop(1, COL.gray); x.fillStyle = g;
-      dir > 0 ? x.fillRect(0, 0, W, H * .45) : x.fillRect(0, H * .55, W, H * .45);
-    };
-    arcs(-H * .45, l === 'panel' || i % 2, 1);
-    if (l !== 'panel') arcs(H * 1.45, !(i % 2), -1);
-  }
-  // star
-  x.save(); x.translate(W / 2, f === 'story' ? 230 : 110); x.strokeStyle = COL.blue; x.lineWidth = 6; x.lineCap = 'round';
-  for (let k = 0; k < 8; k++) { x.rotate(Math.PI / 8); x.beginPath(); x.moveTo(0, -24); x.lineTo(0, 24); x.stroke(); } x.restore();
-}
-
-// content as stacked blocks, centred between top and bot
-function blocks(x, f, c) {
-  const { W } = F[f], B = [], maxW = W - 170;
-  const text = (s, weight, size, color, lines = 3, opt = {}) => {
-    const { s: px, L } = fit(x, s, weight, size, opt.w || maxW, lines, opt.lat);
-    const lh = px * (opt.lh || 1.12);
-    B.push({ h: L.length * lh + (opt.gap || 0), draw(y) {
-      x.font = fontOf(weight, px, opt.lat); x.fillStyle = color; x.textAlign = 'center'; x.direction = 'rtl'; x.textBaseline = 'alphabetic';
-      if (opt.glow) { x.shadowColor = opt.glow; x.shadowBlur = px * .45; }
-      L.forEach((l, k) => x.fillText(l, W / 2, y + (opt.gap || 0) + k * lh + px * .9)); x.shadowBlur = 0;
-    } });
-  };
-  if (c.type === 'list') {
-    const items = c.items.slice(0, 4);
-    B.push({ h: 0, measure: true, draw(y, hh) {
-      const px0 = 60, pw = W - 120; x.font = fontOf(700, 64); const tl = fit(x, c.kicker, 700, 64, pw - 80, 2);
-      const head = 90 + tl.L.length * tl.s * 1.1; let rowsH = 0; const rows = items.map(([t, s]) => { const r = fit(x, s, 600, 46, pw - 330, 3); const h = Math.max(r.L.length * r.s * 1.25, 60) + 44; rowsH += h; return { t, r, h }; });
-      const ph = head + rowsH + 20, py = y;
-      x.save(); x.fillStyle = '#212124'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 50; x.beginPath(); x.roundRect(px0, py, pw, ph, 44); x.fill(); x.restore();
-      x.save(); x.beginPath(); x.roundRect(px0, py, pw, ph, 44); x.clip();
-      const g = x.createRadialGradient(W / 2, py - head * .9, 10, W / 2, py - head * .9, pw * .62);
-      g.addColorStop(0, COL.coral); g.addColorStop(.4, COL.coral); g.addColorStop(.6, COL.violet); g.addColorStop(.78, COL.green); g.addColorStop(1, 'rgba(33,33,36,0)');
-      x.fillStyle = g; x.fillRect(px0, py, pw, head * 1.1); x.restore();
-      x.fillStyle = COL.lime; x.textAlign = 'center'; x.direction = 'rtl'; x.font = fontOf(700, tl.s);
-      tl.L.forEach((l, k) => x.fillText(l, W / 2, py + 60 + k * tl.s * 1.1 + tl.s * .8));
-      let ry = py + head;
-      rows.forEach(({ t, r, h }, k) => {
-        x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px0 + 30, ry); x.lineTo(px0 + pw - 30, ry); x.stroke();
-        const base = ry + 22 + r.s * .95; x.direction = 'rtl'; x.textAlign = 'right';
-        x.globalAlpha = .6; x.fillStyle = '#fff'; x.font = fontOf(600, 26, 1); x.fillText(String(k + 1), px0 + pw - 36, base); x.globalAlpha = 1;
-        x.fillStyle = COL.coral; x.font = fontOf(800, 40, 1); x.direction = 'ltr'; x.fillText(t, px0 + pw - 80, base); x.direction = 'rtl';
-        x.fillStyle = '#fff'; x.font = fontOf(600, r.s); r.L.forEach((l, j) => x.fillText(l, px0 + pw - 270, base + j * r.s * 1.25));
-        ry += h;
-      });
-      return ph;
-    } });
-    return B;
-  }
-  if (c.kicker && c.type !== 'cover' && c.type !== 'end') text(c.kicker, 600, 50, COL.lav, 2, { gap: 0 });
-  if (c.type === 'cover' || c.type === 'end') { text(c.big, 700, 128, '#fff', 4, { glow: 'rgba(170,164,255,.7)' }); if (c.sub) text(c.sub, 700, 62, COL.lime, 3, { gap: 30 }); return B; }
-  if (c.type === 'pill') {
-    const { s: px, L } = fit(x, c.big, 700, 70, maxW - 120, 3); const lh = px * 1.2, h = L.length * lh + 70;
-    B.push({ h: h + 30, draw(y) {
-      x.font = fontOf(700, px); const w = Math.min(maxW + 40, Math.max(...L.map(l => x.measureText(l).width)) + 110), bx = (W - w) / 2, by = y + 30;
-      x.save(); x.strokeStyle = COL.lav; x.lineWidth = 5; x.shadowColor = 'rgba(170,164,255,.7)'; x.shadowBlur = 40; x.beginPath(); x.roundRect(bx, by, w, h, h / 2 > 90 ? 70 : h / 2); x.stroke(); x.restore();
-      x.fillStyle = '#fff'; x.textAlign = 'center'; x.direction = 'rtl'; L.forEach((l, k) => x.fillText(l, W / 2, by + 35 + k * lh + px * .9));
-    } });
-    if (c.sub) text(c.sub, 700, 60, COL.lime, 2, { gap: 34 });
-    return B;
-  }
-  if (isNum(c)) { text(c.big, 800, 400, '#fff', 1, { lat: 1, glow: 'rgba(190,185,255,.9)', gap: 10, lh: 1 }); if (c.sub) text(c.sub, 700, 64, COL.lime, 3, { gap: 26 }); return B; }
-  const q = c.type === 'quote';
-  text(q ? `״${c.big}״` : c.big, 700, q ? 116 : 136, q ? COL.lime : '#fff', 4, { glow: q ? 'rgba(200,245,60,.35)' : 'rgba(170,164,255,.6)', gap: 16 });
-  if (c.sub) text(c.sub, 500, 52, '#fff', 3, { gap: 34 });
-  return B;
-}
-
-function drawCard(x, f, i, t = 99) {
-  const { W, H, top, bot } = F[f], c = CARDS[i];
-  drawBg(x, f, c, i, t);
-  const B = blocks(x, f, c);
-  const total = B.reduce((a, b) => a + (b.measure ? 0 : b.h), 0);
-  let y = top + (bot - top - total) / 2;
-  if (B[0]?.measure) { // the panel measures itself: draw once off-screen to learn its height
-    const off = document.createElement('canvas').getContext('2d'); const save = x; let h = 0;
-    const tmp = blocks(off, f, c); h = tmp[0].draw.call(null, 0) || 0; y = top + (bot - top - h) / 2;
-  }
-  B.forEach((b, k) => {
-    const a = ease(clamp((t - .15 - k * .18) / .55));
-    x.save(); x.globalAlpha = a; x.translate(0, (1 - a) * 40); b.draw(y); x.restore(); y += b.h;
-  });
-  // story bars and footer
-  if (f === 'story') { const n = CARDS.length, gw = (W - 80 - (n - 1) * 8) / n; for (let k = 0; k < n; k++) { x.fillStyle = k <= i ? '#fff' : 'rgba(255,255,255,.25)'; x.beginPath(); x.roundRect(40 + k * (gw + 8), 56, gw, 7, 4); x.fill(); } }
-  x.fillStyle = 'rgba(255,255,255,.55)'; x.font = fontOf(600, f === 'story' ? 30 : 26); x.textAlign = 'center'; x.direction = 'rtl';
-  x.fillText(`Claude Wrapped בעברית · ${YEAR} · ${TAG}`, W / 2, H - (f === 'story' ? 120 : 54));
-}
-
-function canvasFor(f) { const cv = document.createElement('canvas'); cv.width = F[f].W; cv.height = F[f].H; return cv; }
-async function fontsReady() { try { await Promise.all(['700 60px Fredoka', '600 40px Fredoka', '500 40px Fredoka', '800 100px Unbounded', '600 30px Unbounded'].map(s => document.fonts.load(s, 'אבג Ab1'))); await document.fonts.ready; } catch (e) {} }
-async function cardImage(i, f) { await fontsReady(); const cv = canvasFor(f); drawCard(cv.getContext('2d'), f, i); return cv; }
-const toBlob = (cv, type = 'image/png') => new Promise(r => cv.toBlob(r, type, .92));
+async function fontsReady() { try { await Promise.all(['500 40px Rubik', '700 40px Rubik', '900 40px Rubik'].map(s => document.fonts.load(s, 'אבג Ab1'))); await document.fonts.ready; } catch (e) {} CACHE.clear(); }
+document.fonts?.ready.then(() => CACHE.clear());
+function canvasFor(L) { const c = document.createElement('canvas'); c.width = L.W; c.height = L.H; return c; }
+async function cardImage(i, f) { await fontsReady(); const L = f === 'story' ? STORY : POST, c = canvasFor(L); drawCard(c.getContext('2d'), L, i); return c; }
+const toBlob = (c, type = 'image/png') => new Promise(r => c.toBlob(r, type, .92));
 const fileName = (i, f) => `claude-wrapped-${String(i + 1).padStart(2, '0')}-${f}.png`;
 
 // share on phones (opens the share sheet: Instagram, WhatsApp...), download elsewhere
@@ -351,14 +454,14 @@ async function makeZip(files) {
   return new Blob([...parts, ...central, e.buffer], { type: 'application/zip' });
 }
 
-const busyEl = document.getElementById('busy');
-const setBusy = (msg, el) => { busy = !!msg; busyEl.classList.toggle('show', !!msg); busyEl.innerHTML = ''; if (msg) { const p = document.createElement('div'); p.textContent = msg; busyEl.append(...(el ? [el, p] : [p])); } };
+const busyEl = document.getElementById('busy'), busyText = document.getElementById('busyText'), pv = document.getElementById('pv');
+const setBusy = (msg, preview) => { busy = !!msg; busyEl.classList.toggle('show', !!msg); busyText.textContent = msg || ''; pv.hidden = !preview; };
 
 async function act(what) {
   if (what === 'again') return show(0);
   if (busy) return;
   try {
-    if (what === 'story') { setBusy('מכין תמונה לסטורי...'); const cv = await cardImage(cur, 'story'); await deliver([new File([await toBlob(cv)], fileName(cur, 'story'), { type: 'image/png' })]); }
+    if (what === 'story') { setBusy('מכין תמונה לסטורי...'); await deliver([new File([await toBlob(await cardImage(cur, 'story'))], fileName(cur, 'story'), { type: 'image/png' })]); }
     if (what === 'stories' || what === 'carousel') {
       const f = what === 'stories' ? 'story' : 'post', out = [];
       for (let i = 0; i < CARDS.length; i++) { setBusy(`מכין ${i + 1} מתוך ${CARDS.length}...`); out.push(new File([await toBlob(await cardImage(i, f))], fileName(i, f), { type: 'image/png' })); }
@@ -373,18 +476,19 @@ async function act(what) {
 async function recordVideo() {
   if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) throw new Error('הדפדפן הזה לא יודע להקליט סרטון. נסו Chrome או Safari.');
   await fontsReady();
-  const cv = canvasFor('story'), x = cv.getContext('2d');
+  const c = canvasFor(STORY), x = c.getContext('2d'), px = pv.getContext('2d');
   const type = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
-  const rec = new MediaRecorder(cv.captureStream(30), { mimeType: type, videoBitsPerSecond: 8e6 }), chunks = [];
+  const rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 8e6 }), chunks = [];
   rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-  const per = 3.2, total = CARDS.length * per + .8, done = new Promise(r => rec.onstop = r);
-  const preview = document.createElement('canvas'); preview.width = 270; preview.height = 480; const px = preview.getContext('2d');
+  const starts = []; let total = 0; CARDS.forEach(cd => { starts.push(total); total += VDUR(cd); });
+  const done = new Promise(r => rec.onstop = r);
   rec.start(); const start = performance.now();
   await new Promise(res => {
     const frame = () => {
-      const s = (performance.now() - start) / 1000, i = Math.min(CARDS.length - 1, Math.floor(s / per));
-      drawCard(x, 'story', i, s - i * per); px.drawImage(cv, 0, 0, 270, 480);
-      setBusy(`מקליט סרטון... ${Math.min(100, Math.round(100 * s / total))}%`, preview);
+      const s = Math.min(total, (performance.now() - start) / 1000); let i = CARDS.length - 1; while (i > 0 && starts[i] > s) i--;
+      drawCard(x, STORY, i, s - starts[i], { prev: i ? palOf(i - 1).bg : null, revealAt: 2.5 });
+      px.drawImage(c, 0, 0, 270, 480);
+      setBusy(`מקליט סרטון... ${Math.round(100 * s / total)}%`, true);
       if (s < total) requestAnimationFrame(frame); else res();
     };
     requestAnimationFrame(frame);
@@ -396,8 +500,8 @@ async function recordVideo() {
   if (ext === 'webm') alert('הסרטון נשמר כ-webm. אם אינסטגרם לא מקבל אותו, פתחו את הדף ב-Safari או בכרום חדש, ששומרים mp4.');
 }
 
-show(0); requestAnimationFrame(tick);
-window.__cw = { CARDS, show, cardImage, makeZip, drawCard };
+sizeCanvas(); show(0); requestAnimationFrame(tick);
+window.__cw = { CARDS, show, cardImage, makeZip, drawCard, STORY };
 </script>
 </body>
 </html>
